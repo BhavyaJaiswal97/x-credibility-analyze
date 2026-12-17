@@ -1,0 +1,3284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fact-Check &amp; Forensic Verification Desk</title>
+<style>
+:root {
+  --paper: #ffffff;
+  --alabaster: #f8f6f2;
+  --subtle: #f2efe9;
+  --ink: #121212;
+  --ink-2: #3d3a36;
+  --muted: #6b665f;
+  --rule: #e1dbd2;
+  --rule-strong: #c8c0b4;
+  --red: #b80f1d;
+  --red-deep: #8c0a15;
+  --red-tint: #fdf2f3;
+  --red-border: #e7b8bd;
+  --ok: #1b5e3a;
+  --ok-tint: #f2f8f4;
+  --ok-border: #b7d6c3;
+  --warn: #8a4b08;
+  --warn-tint: #fcf7ee;
+  --warn-border: #e6cca1;
+  --serif: Georgia, "Times New Roman", "Liberation Serif", serif;
+  --sans: system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: var(--sans);
+  background: var(--alabaster);
+  color: var(--ink);
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+
+#bgCanvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.top-stripe {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--red);
+  z-index: 50;
+}
+
+.top-stripe.busy {
+  background: linear-gradient(90deg, var(--red) 0%, #f05a65 45%, var(--red) 100%);
+  background-size: 200% 100%;
+  animation: stripeShift 1.1s linear infinite;
+}
+
+@keyframes stripeShift {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.app-shell {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+}
+
+.masthead {
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(6px);
+  border-bottom: 2px solid var(--ink);
+  position: sticky;
+  top: 3px;
+  z-index: 40;
+}
+
+.masthead-inner {
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: 14px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.brand-mark {
+  width: 34px;
+  height: 34px;
+  border: 2px solid var(--red);
+  background: var(--red);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 1.15rem;
+  letter-spacing: -0.02em;
+  flex: 0 0 auto;
+}
+
+.eyebrow {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--red);
+}
+
+.brand h1 {
+  margin: 1px 0 0;
+  font-family: var(--serif);
+  font-size: 1.32rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+.mast-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.live-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--ink-2);
+  padding: 6px 10px;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+}
+
+.pulse-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--red);
+  position: relative;
+}
+
+.pulse-dot.ready { background: var(--ok); }
+.pulse-dot::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  color: inherit;
+  background: transparent;
+  opacity: 0;
+  animation: dotPing 2.4s ease-out infinite;
+}
+
+@keyframes dotPing {
+  0% { transform: scale(0.6); opacity: 0.55; border-color: var(--ok); }
+  100% { transform: scale(1.8); opacity: 0; border-color: var(--ok); }
+}
+
+.ghost-btn {
+  font-family: var(--sans);
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 6px 11px;
+  border: 1px solid var(--rule-strong);
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.ghost-btn:hover {
+  border-color: var(--red);
+  color: var(--red);
+  background: var(--red-tint);
+}
+
+.drawer {
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: 0 24px;
+  display: none;
+}
+
+.drawer.open { display: block; }
+
+.drawer-inner {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-top: none;
+  padding: 14px 18px;
+}
+
+.mod-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 8px;
+}
+
+.mod-cell {
+  border: 1px solid var(--rule);
+  padding: 7px 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.76rem;
+  background: var(--alabaster);
+}
+
+.mod-state {
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.mod-state.on { color: var(--ok); }
+.mod-state.off { color: var(--muted); }
+
+.workspace {
+  max-width: 1380px;
+  margin: 24px auto 48px;
+  padding: 0 24px;
+  display: grid;
+  grid-template-columns: 375px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+@media (max-width: 960px) {
+  .workspace { grid-template-columns: 1fr; }
+}
+
+.panel {
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid var(--rule);
+  box-shadow: 0 1px 0 rgba(18, 18, 18, 0.04);
+}
+
+.intake-panel {
+  position: sticky;
+  top: 90px;
+  border-top: 3px solid var(--red);
+}
+
+@media (max-width: 960px) {
+  .intake-panel { position: static; }
+}
+
+.panel-head {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--rule);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.panel-head h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.04rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.panel-body { padding: 16px 18px 18px; }
+
+.field-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-2);
+  margin: 13px 0 6px;
+}
+
+.field-label:first-child { margin-top: 0; }
+.opt-tag {
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+
+textarea, input[type="text"], input[type="url"] {
+  width: 100%;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--rule-strong);
+  padding: 9px 11px;
+  font-family: var(--sans);
+  font-size: 0.89rem;
+  border-radius: 2px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+textarea:focus, input:focus {
+  outline: none;
+  border-color: var(--red);
+  box-shadow: 0 0 0 2px rgba(184, 15, 29, 0.12);
+}
+
+textarea { min-height: 82px; resize: vertical; }
+
+.dropzone {
+  border: 1.5px dashed var(--rule-strong);
+  background: var(--alabaster);
+  padding: 13px 12px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.dropzone:hover, .dropzone.drag {
+  border-color: var(--red);
+  background: var(--red-tint);
+  color: var(--red-deep);
+}
+
+.dropzone strong { color: var(--ink); }
+.file-chip {
+  margin-top: 7px;
+  padding: 6px 9px;
+  border: 1px solid var(--red-border);
+  background: var(--red-tint);
+  font-size: 0.78rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.file-chip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--mono);
+  font-size: 0.73rem;
+}
+
+.chip-x {
+  background: none;
+  border: none;
+  color: var(--red);
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0 4px;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+details.op-fold {
+  margin-top: 14px;
+  border-top: 1px solid var(--rule);
+  padding-top: 11px;
+}
+
+details.op-fold summary {
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-2);
+  cursor: pointer;
+  user-select: none;
+}
+
+.actions {
+  display: flex;
+  gap: 9px;
+  margin-top: 16px;
+}
+
+.btn-primary {
+  flex: 1;
+  background: var(--red);
+  color: #fff;
+  border: 1px solid var(--red);
+  padding: 11px 16px;
+  font-family: var(--sans);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.btn-primary:hover:not(:disabled) { background: var(--red-deep); }
+.btn-primary:disabled { opacity: 0.65; cursor: wait; }
+
+.btn-secondary {
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--rule-strong);
+  padding: 11px 14px;
+  font-family: var(--sans);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-secondary:hover { border-color: var(--ink); }
+
+.hint-line {
+  margin-top: 9px;
+  font-size: 0.72rem;
+  color: var(--muted);
+  display: flex;
+  justify-content: space-between;
+}
+
+.history-strip {
+  border-top: 1px solid var(--rule);
+  padding: 12px 18px;
+  background: var(--alabaster);
+}
+
+.history-title {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 7px;
+}
+
+.hist-item {
+  width: 100%;
+  text-align: left;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  padding: 7px 9px;
+  margin-bottom: 5px;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.76rem;
+}
+
+.hist-item:hover { border-color: var(--red); }
+.hist-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-2);
+}
+.hist-score {
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 0.72rem;
+  flex: 0 0 auto;
+}
+
+.stage { min-width: 0; }
+
+.alert-bar {
+  background: var(--red-tint);
+  border: 1px solid var(--red-border);
+  border-left: 4px solid var(--red);
+  color: var(--red-deep);
+  padding: 10px 14px;
+  font-size: 0.84rem;
+  margin-bottom: 14px;
+}
+
+.alert-bar.warn {
+  background: var(--warn-tint);
+  border-color: var(--warn-border);
+  border-left-color: var(--warn);
+  color: var(--warn);
+}
+
+.loader-card {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-top: 3px solid var(--red);
+  padding: 28px 24px;
+}
+
+.loader-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.loader-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--serif);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--red-border);
+  border-top-color: var(--red);
+  border-radius: 50%;
+  animation: spin 0.75s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.progress-track {
+  width: 100%;
+  height: 5px;
+  background: var(--subtle);
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--red);
+  transition: width 0.2s ease;
+}
+
+.progress-fill.indet {
+  width: 38%;
+  animation: slideIndet 1.3s ease-in-out infinite;
+}
+
+@keyframes slideIndet {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(320%); }
+}
+
+.loader-meta {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.empty-hero {
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid var(--rule);
+  border-top: 3px solid var(--ink);
+  padding: 36px 32px;
+}
+
+.empty-hero h2 {
+  font-family: var(--serif);
+  font-size: 1.7rem;
+  font-weight: 700;
+  margin: 6px 0 10px;
+  letter-spacing: -0.02em;
+  max-width: 620px;
+}
+
+.empty-hero p {
+  color: var(--ink-2);
+  font-size: 0.94rem;
+  max-width: 640px;
+  margin: 0 0 22px;
+}
+
+.cap-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0;
+  border-top: 1px solid var(--rule);
+  border-left: 1px solid var(--rule);
+}
+
+@media (max-width: 680px) {
+  .cap-grid { grid-template-columns: 1fr; }
+}
+
+.cap-cell {
+  border-right: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  padding: 14px 16px;
+}
+
+.cap-num {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--red);
+  margin-bottom: 4px;
+}
+
+.cap-cell h3 {
+  margin: 0 0 4px;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.cap-cell p {
+  margin: 0;
+  font-size: 0.79rem;
+  color: var(--muted);
+}
+
+.verdict-card {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-top: 4px solid var(--ink);
+  padding: 22px 24px 18px;
+  margin-bottom: 16px;
+  animation: fadeRise 0.25s ease-out;
+}
+
+.verdict-card.tone-red { border-top-color: var(--red); }
+.verdict-card.tone-ok { border-top-color: var(--ok); }
+.verdict-card.tone-warn { border-top-color: var(--warn); }
+
+@keyframes fadeRise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.verdict-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.score-figure {
+  font-family: var(--serif);
+  font-size: 3.1rem;
+  font-weight: 700;
+  line-height: 0.95;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.score-denom {
+  font-family: var(--mono);
+  font-size: 0.9rem;
+  color: var(--muted);
+  margin-left: 5px;
+}
+
+.score-red { color: var(--red); }
+.score-ok { color: var(--ok); }
+.score-warn { color: var(--warn); }
+.score-muted { color: var(--muted); }
+
+.stamp {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 5px 10px;
+  border: 1.5px solid currentColor;
+}
+
+.stamp.red { color: var(--red); background: var(--red-tint); }
+.stamp.ok { color: var(--ok); background: var(--ok-tint); }
+.stamp.warn { color: var(--warn); background: var(--warn-tint); }
+.stamp.slate { color: var(--ink-2); background: var(--subtle); }
+
+.meter {
+  width: 100%;
+  height: 7px;
+  background: var(--subtle);
+  margin: 14px 0 12px;
+  position: relative;
+}
+
+.meter-fill {
+  height: 100%;
+  transition: width 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.analyzed-quote {
+  border-top: 1px solid var(--rule);
+  padding-top: 10px;
+  font-size: 0.88rem;
+  color: var(--ink-2);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: center;
+}
+
+.analyzed-quote strong { color: var(--ink); }
+
+.tabs-bar {
+  display: flex;
+  flex-wrap: wrap;
+  border-bottom: 2px solid var(--ink);
+  background: var(--paper);
+  border-top: 1px solid var(--rule);
+  border-left: 1px solid var(--rule);
+  border-right: 1px solid var(--rule);
+  margin-bottom: 0;
+}
+
+.tab-btn {
+  background: none;
+  border: none;
+  border-right: 1px solid var(--rule);
+  padding: 11px 16px;
+  font-family: var(--sans);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s;
+}
+
+.tab-btn:hover { color: var(--red); background: var(--red-tint); }
+.tab-btn.active {
+  background: var(--red);
+  color: #fff;
+}
+
+.tab-pane { display: none; padding-top: 16px; }
+.tab-pane.active { display: block; animation: fadeRise 0.2s ease-out; }
+
+.section-card {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  padding: 18px 20px;
+  margin-bottom: 14px;
+}
+
+.section-card.accent-red { border-left: 4px solid var(--red); }
+.section-card.accent-ok { border-left: 4px solid var(--ok); }
+.section-card.accent-warn { border-left: 4px solid var(--warn); }
+
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.section-head h3 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.04rem;
+  font-weight: 700;
+}
+
+.tag {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 0.67rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 2px 6px;
+  border: 1px solid var(--rule-strong);
+  background: var(--subtle);
+  color: var(--ink-2);
+}
+
+.tag.red { color: var(--red); border-color: var(--red-border); background: var(--red-tint); }
+.tag.ok { color: var(--ok); border-color: var(--ok-border); background: var(--ok-tint); }
+.tag.warn { color: var(--warn); border-color: var(--warn-border); background: var(--warn-tint); }
+
+.kv-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.kv-grid.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+@media (max-width: 700px) {
+  .kv-grid, .kv-grid.c3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.kv {
+  border: 1px solid var(--rule);
+  background: var(--alabaster);
+  padding: 10px 12px;
+}
+
+.kv-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.kv-val {
+  font-family: var(--mono);
+  font-size: 1.05rem;
+  font-weight: 700;
+  margin-top: 3px;
+  font-variant-numeric: tabular-nums;
+}
+
+.mini-bar {
+  height: 4px;
+  background: var(--rule);
+  margin-top: 6px;
+}
+
+.mini-bar div { height: 100%; background: var(--red); }
+
+.ev-row {
+  padding: 13px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.ev-row:first-of-type { padding-top: 4px; }
+.ev-row:last-of-type { border-bottom: none; padding-bottom: 2px; }
+
+.ev-link {
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 1rem;
+  font-weight: 700;
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+}
+
+.ev-link:hover {
+  color: var(--red);
+  border-bottom-color: var(--red);
+}
+
+.ev-quote {
+  margin: 8px 0 6px;
+  padding: 8px 12px;
+  background: var(--alabaster);
+  border-left: 3px solid var(--rule-strong);
+  font-size: 0.87rem;
+  color: var(--ink-2);
+}
+
+.ev-quote.bad { border-left-color: var(--red); background: var(--red-tint); }
+.ev-quote.good { border-left-color: var(--ok); background: var(--ok-tint); }
+
+.ev-why {
+  margin: 4px 0 0;
+  font-size: 0.82rem;
+  color: var(--ink-2);
+}
+
+.ev-meta {
+  margin-top: 7px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  align-items: center;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+ul.clean-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.89rem;
+  color: var(--ink-2);
+}
+
+ul.clean-list li { margin-bottom: 6px; }
+
+.timeline {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 74px;
+  padding: 10px;
+  background: var(--alabaster);
+  border: 1px solid var(--rule);
+  margin-top: 10px;
+}
+
+.t-bar {
+  flex: 1;
+  min-height: 4px;
+  transition: opacity 0.15s;
+}
+
+.t-bar:hover { opacity: 0.75; }
+
+.spectrum-img {
+  width: 100%;
+  border: 1px solid var(--rule);
+  margin-top: 10px;
+  display: block;
+}
+
+.cap-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 0.69rem;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+.prebunk {
+  border: 1px solid var(--warn-border);
+  border-left: 3px solid var(--warn);
+  background: var(--warn-tint);
+  padding: 10px 12px;
+  margin-top: 8px;
+  font-size: 0.84rem;
+}
+
+.science-box {
+  margin-top: 10px;
+  padding: 9px 12px;
+  border: 1px solid var(--rule-strong);
+  border-left: 3px solid var(--ink);
+  background: var(--alabaster);
+  font-size: 0.8rem;
+  color: var(--ink-2);
+}
+
+.muted-note {
+  font-size: 0.82rem;
+  color: var(--muted);
+  margin: 6px 0 0;
+}
+
+details.audit summary {
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 0.84rem;
+  color: var(--ink-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .top-stripe.busy, .spinner, .progress-fill.indet, .pulse-dot::after {
+    animation: none;
+  }
+}
+
+.mode-switch { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--rule); background: var(--alabaster); }
+.mode-btn { background: none; border: none; padding: 10px 8px; font-family: var(--sans); font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.15s; }
+.mode-btn.active { color: var(--red); background: var(--paper); border-bottom-color: var(--red); }
+.mini-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.graph-wrap { background: var(--paper); border: 1px solid var(--rule); position: relative; }
+.graph-toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; padding: 9px 12px; border-bottom: 1px solid var(--rule); background: var(--alabaster); }
+.graph-canvas { width: 100%; height: 470px; display: block; cursor: grab; background: radial-gradient(circle, rgba(200,192,180,0.35) 1px, transparent 1px); background-size: 20px 20px; }
+.graph-canvas:active { cursor: grabbing; }
+.graph-legend { display: flex; flex-wrap: wrap; gap: 10px 14px; padding: 8px 12px; border-top: 1px solid var(--rule); font-family: var(--mono); font-size: 0.69rem; color: var(--ink-2); background: var(--alabaster); }
+.leg-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+.graph-tip { position: absolute; pointer-events: none; background: rgba(18,18,18,0.93); color: #fff; padding: 6px 9px; font-size: 0.74rem; font-family: var(--mono); max-width: 260px; z-index: 20; display: none; border-radius: 2px; line-height: 1.35; }
+.node-inspector { margin-top: 10px; border: 1px solid var(--rule); border-left: 3px solid var(--red); background: var(--alabaster); padding: 10px 12px; font-size: 0.83rem; }
+.dossier-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+.dossier-table th { text-align: left; padding: 7px 8px; border-bottom: 2px solid var(--ink); font-family: var(--mono); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; }
+.dossier-table td { padding: 8px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+
+</style>
+</head>
+<body>
+<canvas id="bgCanvas" aria-hidden="true"></canvas>
+<div class="top-stripe" id="topStripe"></div>
+
+<div class="app-shell">
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">V</div>
+        <div>
+          <div class="eyebrow">Evidence Verification Unit</div>
+          <h1>Fact-Check &amp; Forensic Desk</h1>
+        </div>
+      </div>
+      <div class="mast-controls">
+        <span class="live-indicator" id="liveBadge">
+          <span class="pulse-dot" id="liveDot"></span>
+          <span id="liveText">Checking engine...</span>
+        </span>
+        <button type="button" class="ghost-btn" id="modulesBtn">Modules</button>
+        <button type="button" class="ghost-btn" id="motionBtn">Motion: On</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="drawer" id="modulesDrawer">
+    <div class="drawer-inner">
+      <div class="section-head" style="margin-bottom:10px;padding-bottom:6px;">
+        <h3 style="font-size:0.9rem;">Backend Modules &amp; API Status</h3>
+        <button type="button" class="ghost-btn" id="refreshStatusBtn">Refresh AJAX</button>
+      </div>
+      <div class="mod-grid" id="modGrid"></div>
+    </div>
+  </div>
+
+  <main class="workspace">
+    <aside class="panel intake-panel">
+      <div class="panel-head">
+        <h2>Submit for Verification</h2>
+        <span class="tag red">AJAX</span>
+      </div>
+      <div class="mode-switch" id="modeSwitch">
+        <button type="button" class="mode-btn active" data-mode="claim">Claim / Media</button>
+        <button type="button" class="mode-btn" data-mode="account">Account</button>
+        <button type="button" class="mode-btn" data-mode="cib">CIB</button>
+        <button type="button" class="mode-btn" data-mode="lab">DL Lab</button>
+      </div>
+      <div class="panel-body">
+        <form id="analyzeForm" autocomplete="off">
+          <label class="field-label" for="claimText">
+            <span>Claim or News Text</span>
+          </label>
+          <textarea id="claimText" name="claim_text"
+            placeholder="Paste a claim, quote, headline, or rumor to verify..."></textarea>
+
+          <label class="field-label" for="articleUrl">
+            <span>Article or X Post URL</span>
+            <span class="opt-tag">optional</span>
+          </label>
+          <input id="articleUrl" name="article_url" type="url"
+            placeholder="https://x.com/... or https://reuters.com/...">
+
+          <label class="field-label">
+            <span>Video, Audio, or Image</span>
+            <span class="opt-tag">optional</span>
+          </label>
+          <div class="dropzone" id="dropzone" tabindex="0" role="button">
+            Drop media here or <strong>click to browse</strong> (MP4, MOV, WAV, PNG, JPG)
+          </div>
+          <input id="mediaInput" type="file" accept="video/*,audio/*,image/*" hidden>
+          <div id="fileSlot"></div>
+
+          <details class="op-fold">
+            <summary>OP Account Audit (optional)</summary>
+            <label class="field-label" for="opUsername" style="margin-top:10px;">
+              <span>X Handle</span>
+            </label>
+            <input id="opUsername" name="op_username" type="text" placeholder="@handle">
+
+            <label class="field-label" for="opPostsText">
+              <span>Recent Posts</span>
+              <span class="opt-tag">1 per line</span>
+            </label>
+            <textarea id="opPostsText" name="op_posts_text"
+              placeholder="Paste 1 to 5 recent posts to evaluate account history..."></textarea>
+          </details>
+
+          <div class="actions">
+            <button type="submit" class="btn-primary" id="submitBtn">Run Dissection</button>
+            <button type="button" class="btn-secondary" id="clearBtn">Clear</button>
+          </div>
+          <div class="hint-line">
+            <span>No page reload</span>
+            <span>Ctrl + Enter to run</span>
+          </div>
+        </form>
+        <form id="accountForm" autocomplete="off" style="display:none;">
+          <label class="field-label" for="acctHandle">
+            <span>Target X Handle</span>
+          </label>
+          <input id="acctHandle" name="op_username" type="text" placeholder="@suspicious_account">
+
+          <label class="field-label" for="acctPosts">
+            <span>Recent Posts / Article URLs</span>
+            <span class="opt-tag">1 per line</span>
+          </label>
+          <textarea id="acctPosts" name="op_posts_text" style="min-height:145px;"
+            placeholder="Paste 2 to 20 posts (free). Optional prefix: [replies/likes] post text&#10;Leave blank only if X_BEARER_TOKEN is configured."></textarea>
+
+          <details class="op-fold">
+            <summary>Profile Metadata (optional)</summary>
+            <div class="mini-grid-2" style="margin-top:9px;">
+              <div>
+                <label class="field-label" for="acctFollowers" style="margin-top:0;"><span>Followers</span></label>
+                <input id="acctFollowers" name="follower_count" type="text" placeholder="e.g. 240">
+              </div>
+              <div>
+                <label class="field-label" for="acctFollowing" style="margin-top:0;"><span>Following</span></label>
+                <input id="acctFollowing" name="following_count" type="text" placeholder="e.g. 4200">
+              </div>
+            </div>
+            <label class="field-label" for="acctAge"><span>Account Age (days)</span></label>
+            <input id="acctAge" name="account_age_days" type="text" placeholder="e.g. 12">
+            <label class="field-label" for="acctBio"><span>Profile Bio</span></label>
+            <input id="acctBio" name="profile_bio" type="text" placeholder="Bio text or funnel link...">
+          </details>
+
+          <label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:0.8rem;color:var(--ink-2);cursor:pointer;">
+            <input id="acctFactCheck" type="checkbox" checked>
+            <span>Fact-check top 5 posts &amp; read linked articles</span>
+          </label>
+
+          <div class="actions">
+            <button type="submit" class="btn-primary" id="acctSubmitBtn">Build Evidence Graph</button>
+            <button type="button" class="btn-secondary" id="acctClearBtn">Clear</button>
+          </div>
+          <div class="hint-line">
+            <span>Outputs T&amp;S review dossier</span>
+            <span>No scraping</span>
+          </div>
+        </form>
+        <form id="cibForm" autocomplete="off" style="display:none;">
+          <label class="field-label" for="cibPosts">
+            <span>Multi-Account Post Batch</span>
+            <span class="opt-tag">1 per line</span>
+          </label>
+          <textarea id="cibPosts" name="cib_posts_text" style="min-height:170px;"
+            placeholder="@acct_a | 2026-12-17T10:00:10Z | Identical rumor + https://example.com/bait&#10;@acct_b | 2026-12-17T10:00:35Z | Identical rumor + https://example.com/bait&#10;Or paste CSV: account,timestamp,text"></textarea>
+
+          <label class="field-label" for="cibWindow">
+            <span>Time Window (seconds)</span>
+          </label>
+          <input id="cibWindow" name="time_window_s" type="text" value="60" placeholder="60">
+
+          <div class="actions">
+            <button type="submit" class="btn-primary" id="cibSubmitBtn">Detect Squads</button>
+            <button type="button" class="btn-secondary" id="cibClearBtn">Clear</button>
+          </div>
+          <div class="hint-line">
+            <span>co-tweet / co-link / co-RT / sim</span>
+            <span>No scraping</span>
+          </div>
+        </form>
+        <div id="labForm" style="display:none;">
+          <p class="muted-note" style="margin-top:0;">Inspect the trained PyTorch <strong>EviCrossModalNet</strong>, <strong>SimpleGATAccountNet</strong>, 5-way ablation metrics, calibration curves, and benchmark dataset roadmap.</p>
+          <div class="actions">
+            <button type="button" class="btn-primary" id="loadLabBtn">Load DL Lab Report</button>
+          </div>
+          <div class="science-box" style="margin-top:12px;">
+            <strong>Train on real data:</strong><br>
+            <code style="font-size:0.72rem;">python train_dl_capstone.py --mode csv --dataset-csv data/real_features.csv</code>
+          </div>
+        </div>
+      </div>
+      <div class="history-strip" id="historyWrap" style="display:none;">
+        <div class="history-title">Session History</div>
+        <div id="historyList"></div>
+      </div>
+    </aside>
+
+    <section class="stage" id="stage">
+      <div class="empty-hero">
+        <div class="eyebrow">Cross-Source Forensic Dissection</div>
+        <h2>Verify viral claims, links, and media against primary evidence.</h2>
+        <p>Submit text, an X post URL, an article link, or an uploaded clip on the left.
+          The desk cross-references reputable reporting and fact-checkers, runs NLP framing
+          and argumentation checks, and isolates specific contradicting passages without
+          reloading the page.</p>
+        <div class="cap-grid">
+          <div class="cap-cell">
+            <div class="cap-num">01 / RETRIEVAL</div>
+            <h3>Evidence &amp; Debunks</h3>
+            <p>Hybrid search across fact-checkers, official sites, NewsAPI, and RSS with
+              full-text extraction and audit logs.</p>
+          </div>
+          <div class="cap-cell">
+            <div class="cap-num">02 / REASONING</div>
+            <h3>Argumentation Graph</h3>
+            <p>Syndication deduplication, Dung grounded semantics, asymmetric risk gating,
+              and conformal uncertainty sets.</p>
+          </div>
+          <div class="cap-cell">
+            <div class="cap-num">03 / FORENSICS</div>
+            <h3>Media &amp; Psychology</h3>
+            <p>Deepfake checks, FFT/DWT spectral plots, optical flow, lip-sync, rPPG pulse,
+              and persuasion prebunking.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => (
+    { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
+  ));
+
+  const safeUrl = (u) => {
+    try {
+      const p = new URL(u);
+      return (p.protocol === "http:" || p.protocol === "https:") ? p.href : "#";
+    } catch { return "#"; }
+  };
+
+  const safeImg = (s) => (
+    typeof s === "string" && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(s) ? s : ""
+  );
+
+  const pct = (v) => (v === null || v === undefined || Number.isNaN(Number(v)))
+    ? "N/A"
+    : `${(Number(v) * 100).toFixed(1)}%`;
+
+  const fmtNum = (v, d = 1) => (v === null || v === undefined || Number.isNaN(Number(v)))
+    ? "N/A"
+    : Number(v).toFixed(d);
+
+  const fmtBytes = (n) => {
+    if (n < 1024) return `${n} B`;
+    if (n < 1048576) return `${(n / 1024).toFixed(1)} KB`;
+    return `${(n / 1048576).toFixed(1)} MB`;
+  };
+
+  function toneForVerdict(v) {
+    if (["VERIFIED", "LIKELY_REAL", "AUTHENTIC_MEDIA", "CORROBORATED_EVENT", "VERIFIED_STAT", "DIRECTION_ALIGNED", "ROUNDED_OR_MINOR_DRIFT"].includes(v)) {
+      return "ok";
+    }
+    if (["FALSE_CLAIM", "CONTRADICTED", "LIKELY_FAKE", "LIKELY_MANIPULATED", "FAKE_OR_WILDLY_EXAGGERATED_STAT", "EXAGGERATED_STAT", "WILDLY_OFF_STAT", "DIRECTION_REVERSED"].includes(v)) {
+      return "red";
+    }
+    if (["DISPUTED", "SUSPICIOUS_MEDIA", "FACT_CHECK_MIXED", "MISLEADING_STAT", "CHERRY_PICKED_OR_OUTDATED_YEAR", "UNIT_OR_SCALE_ERROR", "UNDERSTATED_STAT"].includes(v)) return "warn";
+    return "slate";
+  }
+
+  function colorClassForScore(s) {
+    if (s === null || s === undefined) return "muted";
+    if (s >= 70) return "ok";
+    if (s <= 42) return "red";
+    return "warn";
+  }
+
+  function hexForTone(t) {
+    if (t === "ok") return "#1b5e3a";
+    if (t === "red") return "#b80f1d";
+    if (t === "warn") return "#8a4b08";
+    return "#6b665f";
+  }
+
+  function tierName(t) {
+    const map = {
+      FACT_CHECKER: "Fact-Checker",
+      PRIMARY_OFFICIAL: "Official / Primary",
+      MAJOR_OUTLET: "Major Outlet",
+      NEWS_OUTLET: "News Outlet"
+    };
+    return map[t] || "Source";
+  }
+
+  /* ---- Subtle Architectural Background Canvas ---- */
+  const canvas = document.getElementById("bgCanvas");
+  const ctx = canvas.getContext("2d");
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let motionOn = !reduceMotion;
+  let animId = null;
+  let nodes = [];
+  let pulses = [];
+  let scanY = 0;
+
+  function sizeCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    canvas.width = Math.floor(w * dpr);
+    canvas.height = Math.floor(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const count = Math.max(22, Math.min(44, Math.floor((w * h) / 36000)));
+    nodes = Array.from({ length: count }, (_, i) => ({
+      x: Math.random() * w,
+      y: Math.random() * h,
+      vx: (Math.random() - 0.5) * 0.28,
+      vy: (Math.random() - 0.5) * 0.28,
+      red: i % 5 === 0
+    }));
+  }
+
+  function drawFrame() {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    ctx.clearRect(0, 0, w, h);
+
+    // Subtle editorial vertical guide rules
+    ctx.strokeStyle = "rgba(180, 173, 162, 0.20)";
+    ctx.lineWidth = 1;
+    const step = 120;
+    for (let x = step; x < w; x += step) {
+      ctx.beginPath();
+      ctx.moveTo(x + 0.5, 0);
+      ctx.lineTo(x + 0.5, h);
+      ctx.stroke();
+    }
+
+    // Slow horizontal verification sweep line
+    if (motionOn) {
+      scanY = (scanY + 0.35) % (h + 160);
+    }
+    const grad = ctx.createLinearGradient(0, scanY - 90, 0, scanY);
+    grad.addColorStop(0, "rgba(184, 15, 29, 0)");
+    grad.addColorStop(1, "rgba(184, 15, 29, 0.045)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, scanY - 90, w, 90);
+    ctx.strokeStyle = "rgba(184, 15, 29, 0.10)";
+    ctx.beginPath();
+    ctx.moveTo(0, scanY + 0.5);
+    ctx.lineTo(w, scanY + 0.5);
+    ctx.stroke();
+
+    // Connecting lines
+    for (let i = 0; i < nodes.length; i++) {
+      const a = nodes[i];
+      if (motionOn) {
+        a.x += a.vx;
+        a.y += a.vy;
+        if (a.x < 0 || a.x > w) a.vx *= -1;
+        if (a.y < 0 || a.y > h) a.vy *= -1;
+      }
+      for (let j = i + 1; j < nodes.length; j++) {
+        const b = nodes[j];
+        const dx = a.x - b.x;
+        const dy = a.y - b.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 145) {
+          const alpha = (1 - dist / 145) * ((a.red || b.red) ? 0.16 : 0.14);
+          ctx.strokeStyle = (a.red || b.red)
+            ? `rgba(184, 15, 29, ${alpha.toFixed(3)})`
+            : `rgba(130, 124, 115, ${alpha.toFixed(3)})`;
+          ctx.lineWidth = 0.8;
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+        }
+      }
+    }
+
+    // Nodes
+    for (const n of nodes) {
+      ctx.fillStyle = n.red ? "rgba(184, 15, 29, 0.34)" : "rgba(110, 104, 96, 0.28)";
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, n.red ? 2.4 : 1.7, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Subtle crimson verification ping rings
+    if (motionOn && Math.random() < 0.015 && nodes.length) {
+      const src = nodes[Math.floor(Math.random() * nodes.length)];
+      pulses.push({ x: src.x, y: src.y, r: 3, max: 52 });
+    }
+    pulses = pulses.filter((p) => p.r < p.max);
+    for (const p of pulses) {
+      const alpha = (1 - p.r / p.max) * 0.24;
+      ctx.strokeStyle = `rgba(184, 15, 29, ${alpha.toFixed(3)})`;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.stroke();
+      if (motionOn) p.r += 0.55;
+    }
+
+    if (motionOn) animId = requestAnimationFrame(drawFrame);
+  }
+
+  function startStopMotion() {
+    const btn = document.getElementById("motionBtn");
+    btn.textContent = `Motion: ${motionOn ? "On" : "Off"}`;
+    if (animId) { cancelAnimationFrame(animId); animId = null; }
+    drawFrame();
+  }
+
+  document.getElementById("motionBtn").addEventListener("click", () => {
+    motionOn = !motionOn;
+    startStopMotion();
+  });
+
+  window.addEventListener("resize", () => {
+    sizeCanvas();
+    if (!motionOn) drawFrame();
+  });
+  sizeCanvas();
+  startStopMotion();
+
+  /* ---- State ---- */
+  let selectedFile = null;
+  let activeXhr = null;
+  let timerId = null;
+  let lastReport = null;
+  let activeTab = "overview";
+  const history = [];
+
+  /* ---- AJAX Status ---- */
+  const modulesBtn = document.getElementById("modulesBtn");
+  const modulesDrawer = document.getElementById("modulesDrawer");
+  modulesBtn.addEventListener("click", () => {
+    modulesDrawer.classList.toggle("open");
+  });
+  document.getElementById("refreshStatusBtn").addEventListener("click", loadStatus);
+
+  async function loadStatus() {
+    const liveDot = document.getElementById("liveDot");
+    const liveText = document.getElementById("liveText");
+    const grid = document.getElementById("modGrid");
+    try {
+      const res = await fetch("/api/status", {
+        headers: { "X-Requested-With": "XMLHttpRequest" }
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const st = await res.json();
+      const entries = [
+        ["NewsAPI", st.newsapi_configured],
+        ["FactCheck API", st.factcheck_api_configured],
+        ["Full-Text Fetch", st.trafilatura_available],
+        ["Web Search (DDGS)", st.ddgs_available],
+        ["FFmpeg", st.ffmpeg_available],
+        ["ArgCheck Graph", st.argcheck_enabled],
+        ["Group Bias Audit", st.vulnerable_bias_enabled],
+        ["Bias RoBERTa Pack", st.bias_models_enabled],
+        ["EviCrossModalNet", st.evidential_net_enabled],
+        ["GAT Account Net", st.gat_account_enabled],
+        ["Robustness Suite", st.robustness_test_enabled],
+        ["Proof / CN Bridge", st.proof_pipeline_enabled],
+        ["C2PA Library", st.c2pa_library_available],
+        ["PDQ Hash", st.pdq_available],
+        ["CIB Detector", st.cib_network_enabled],
+        ["Account Graph", st.account_graph_enabled],
+        ["Saliency & ELA", st.xai_saliency_enabled],
+        ["Audio Spoof Map", st.audio_timeline_enabled],
+        ["OCR (EasyOCR)", st.ocr_enabled],
+        ["NER (BERT)", st.ner_enabled],
+        ["UN / Gov Stats", st.official_stats_enabled],
+        ["CE Reranker", st.reranker_enabled],
+        ["SigLIP Cross-Modal", st.siglip_enabled],
+        ["Flow / Kinematics", st.kinematics_ready],
+        ["DINOv2 RIGID", st.dinov2_enabled],
+        ["AI-Text Curvature", st.ai_text_detect_enabled],
+        ["Affect SER", st.affect_models_enabled],
+        ["MiniCheck", st.minicheck_enabled],
+        ["X API Token", st.x_api_configured]
+      ];
+      const onCount = entries.filter(([, v]) => v).length;
+      liveDot.classList.add("ready");
+      liveText.textContent = `Online · ${onCount}/${entries.length} active`;
+      grid.innerHTML = entries.map(([name, val]) => `
+        <div class="mod-cell">
+          <span>${esc(name)}</span>
+          <span class="mod-state ${val ? "on" : "off"}">${val ? "Active" : "Off"}</span>
+        </div>
+      `).join("");
+    } catch {
+      liveDot.classList.remove("ready");
+      liveText.textContent = "Server unreachable";
+      grid.innerHTML = `<div class="muted-note">Could not reach /api/status.</div>`;
+    }
+  }
+  loadStatus();
+
+  /* ---- Drag & Drop Media ---- */
+  const dropzone = document.getElementById("dropzone");
+  const mediaInput = document.getElementById("mediaInput");
+  const fileSlot = document.getElementById("fileSlot");
+
+  function renderFileChip() {
+    if (!selectedFile) { fileSlot.innerHTML = ""; return; }
+    fileSlot.innerHTML = `
+      <div class="file-chip">
+        <span>${esc(selectedFile.name)} (${fmtBytes(selectedFile.size)})</span>
+        <button type="button" class="chip-x" id="rmFileBtn" title="Remove file">&times;</button>
+      </div>
+    `;
+    document.getElementById("rmFileBtn").addEventListener("click", () => {
+      selectedFile = null;
+      mediaInput.value = "";
+      renderFileChip();
+    });
+  }
+
+  dropzone.addEventListener("click", () => mediaInput.click());
+  dropzone.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); mediaInput.click(); }
+  });
+  mediaInput.addEventListener("change", () => {
+    selectedFile = mediaInput.files && mediaInput.files[0] ? mediaInput.files[0] : null;
+    renderFileChip();
+  });
+  ["dragenter", "dragover"].forEach((ev) => {
+    dropzone.addEventListener(ev, (e) => {
+      e.preventDefault();
+      dropzone.classList.add("drag");
+    });
+  });
+  ["dragleave", "drop"].forEach((ev) => {
+    dropzone.addEventListener(ev, (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("drag");
+    });
+  });
+  dropzone.addEventListener("drop", (e) => {
+    const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) { selectedFile = f; renderFileChip(); }
+  });
+
+  /* ---- History ---- */
+  function pushHistory(data) {
+    const label = (data.claim_analyzed || (data.media_analysis && data.media_analysis.filename)
+      || "Media Analysis").slice(0, 72);
+    history.unshift({ label, data, at: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) });
+    if (history.length > 6) history.pop();
+    const wrap = document.getElementById("historyWrap");
+    const list = document.getElementById("historyList");
+    wrap.style.display = "block";
+    list.innerHTML = history.map((item, idx) => {
+      const sc = item.data.credibility_score;
+      const cls = colorClassForScore(sc);
+      const col = hexForTone(cls === "muted" ? "slate" : cls);
+      return `
+        <button type="button" class="hist-item" data-hidx="${idx}">
+          <span class="hist-text">${esc(item.label)}</span>
+          <span class="hist-score" style="color:${col};">${sc === null ? "N/A" : esc(sc)}</span>
+        </button>
+      `;
+    }).join("");
+    list.querySelectorAll(".hist-item").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const i = Number(btn.getAttribute("data-hidx"));
+        if (history[i]) { activeTab = "overview"; renderReport(history[i].data); }
+      });
+    });
+  }
+
+  /* ---- Clear & Shortcuts ---- */
+  const form = document.getElementById("analyzeForm");
+  const submitBtn = document.getElementById("submitBtn");
+  const topStripe = document.getElementById("topStripe");
+  const stage = document.getElementById("stage");
+
+  document.getElementById("clearBtn").addEventListener("click", () => {
+    if (activeXhr) { activeXhr.abort(); activeXhr = null; }
+    form.reset();
+    selectedFile = null;
+    mediaInput.value = "";
+    renderFileChip();
+    lastReport = null;
+    stage.innerHTML = `
+      <div class="empty-hero">
+        <div class="eyebrow">Ready</div>
+        <h2>Submit a claim, link, or media clip.</h2>
+        <p>Cleared previous briefing. Enter new input on the left to start another AJAX dissection.</p>
+      </div>`;
+  });
+
+  form.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+      e.preventDefault();
+      form.requestSubmit();
+    }
+  });
+
+  /* ---- AJAX Submit (XMLHttpRequest w/ Upload Progress & Abort) ---- */
+  function setBusy(busy) {
+    submitBtn.disabled = busy;
+    submitBtn.textContent = busy ? "Dissecting..." : "Run Dissection";
+    topStripe.classList.toggle("busy", busy);
+    if (!busy && timerId) { clearInterval(timerId); timerId = null; }
+  }
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (activeXhr) { activeXhr.abort(); activeXhr = null; }
+
+    const claimVal = document.getElementById("claimText").value.trim();
+    const urlVal = document.getElementById("articleUrl").value.trim();
+    const opUser = document.getElementById("opUsername").value.trim();
+    const opPosts = document.getElementById("opPostsText").value.trim();
+
+    if (!claimVal && !urlVal && !selectedFile && !opUser && !opPosts) {
+      stage.innerHTML = `<div class="alert-bar warn">Provide at least a claim, URL, uploaded file, or OP account post.</div>`;
+      return;
+    }
+
+    const fd = new FormData();
+    fd.append("claim_text", claimVal);
+    fd.append("article_url", urlVal);
+    fd.append("op_username", opUser);
+    fd.append("op_posts_text", opPosts);
+    if (selectedFile) fd.append("media_file", selectedFile);
+
+    const started = performance.now();
+    setBusy(true);
+    stage.innerHTML = `
+      <div class="loader-card">
+        <div class="loader-top">
+          <div class="loader-title"><span class="spinner"></span><span id="loadPhase">Dispatching AJAX request...</span></div>
+          <button type="button" class="ghost-btn" id="cancelBtn">Cancel</button>
+        </div>
+        <div class="progress-track"><div class="progress-fill indet" id="progBar"></div></div>
+        <div class="loader-meta">
+          <span id="progText">Cross-referencing sources &amp; running models on CPU</span>
+          <span id="elapsedText">0.0s</span>
+        </div>
+      </div>`;
+
+    timerId = setInterval(() => {
+      const el = document.getElementById("elapsedText");
+      if (el) el.textContent = `${((performance.now() - started) / 1000).toFixed(1)}s`;
+    }, 100);
+
+    const xhr = new XMLHttpRequest();
+    activeXhr = xhr;
+
+    document.getElementById("cancelBtn").addEventListener("click", () => {
+      if (activeXhr) { activeXhr.abort(); activeXhr = null; }
+    });
+
+    xhr.upload.addEventListener("progress", (ev) => {
+      if (!selectedFile || !ev.lengthComputable) return;
+      const p = Math.round((ev.loaded / ev.total) * 100);
+      const bar = document.getElementById("progBar");
+      const phase = document.getElementById("loadPhase");
+      const txt = document.getElementById("progText");
+      if (p < 100 && bar && phase && txt) {
+        bar.classList.remove("indet");
+        bar.style.width = `${p}%`;
+        phase.textContent = `Uploading media (${p}%)`;
+        txt.textContent = `${fmtBytes(ev.loaded)} of ${fmtBytes(ev.total)}`;
+      } else if (bar && phase && txt) {
+        bar.classList.add("indet");
+        bar.style.width = "";
+        phase.textContent = "Analyzing evidence & media forensics...";
+        txt.textContent = "Running NLP, search, and kinematics on CPU";
+      }
+    });
+
+    xhr.addEventListener("load", () => {
+      activeXhr = null;
+      setBusy(false);
+      if (xhr.status >= 200 && xhr.status < 300) {
+        try {
+          const data = JSON.parse(xhr.responseText);
+          activeTab = "overview";
+          pushHistory(data);
+          renderReport(data);
+        } catch {
+          stage.innerHTML = `<div class="alert-bar">Server returned invalid JSON. Check the uvicorn terminal logs.</div>`;
+        }
+      } else {
+        let detail = `HTTP ${xhr.status}`;
+        try {
+          const errObj = JSON.parse(xhr.responseText);
+          if (errObj && errObj.detail) detail += ` — ${errObj.detail}`;
+        } catch {}
+        stage.innerHTML = `<div class="alert-bar">Analysis failed: ${esc(detail)}</div>`;
+      }
+    });
+
+    xhr.addEventListener("error", () => {
+      activeXhr = null;
+      setBusy(false);
+      stage.innerHTML = `<div class="alert-bar">Network error contacting backend. Verify uvicorn is running on port 8000.</div>`;
+    });
+
+    xhr.addEventListener("abort", () => {
+      activeXhr = null;
+      setBusy(false);
+      stage.innerHTML = `<div class="alert-bar warn">Request cancelled.</div>`;
+    });
+
+    xhr.open("POST", "/api/analyze", true);
+    xhr.setRequestHeader("X-Requested-With", "XMLHttpRequest");
+    xhr.send(fd);
+  });
+
+
+  /* ---- Account Investigation Mode & Interactive Force Graph ---- */
+  const acctForm = document.getElementById("accountForm");
+  const modeBtns = document.querySelectorAll("#modeSwitch .mode-btn");
+  let acctTab = "graph";
+  let lastDossier = null;
+  let graphRaf = null;
+
+  modeBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const m = btn.getAttribute("data-mode");
+      modeBtns.forEach((b) => b.classList.toggle("active", b === btn));
+      form.style.display = m === "claim" ? "" : "none";
+      acctForm.style.display = m === "account" ? "" : "none";
+      const cf = document.getElementById("cibForm"); if (cf) cf.style.display = m === "cib" ? "" : "none";
+      const lf = document.getElementById("labForm"); if (lf) lf.style.display = m === "lab" ? "" : "none";
+      if (m === "lab") loadDlLab();
+    });
+  });
+
+  function stopGraphSim() {
+    if (graphRaf) { cancelAnimationFrame(graphRaf); graphRaf = null; }
+  }
+
+  document.getElementById("acctClearBtn").addEventListener("click", () => {
+    if (activeXhr) { activeXhr.abort(); activeXhr = null; }
+    stopGraphSim();
+    acctForm.reset();
+    lastDossier = null;
+    stage.innerHTML = `<div class="empty-hero"><div class="eyebrow">Account Investigation</div><h2>Enter an account handle to map fraud, spam, and rage-bait.</h2><p>Generates an interactive evidence graph plus a policy-mapped Trust &amp; Safety dossier (JSON + PNG graph) ready for human review.</p></div>`;
+  });
+
+  acctForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (activeXhr) { activeXhr.abort(); activeXhr = null; }
+    stopGraphSim();
+
+    const handle = document.getElementById("acctHandle").value.trim();
+    const postsTxt = document.getElementById("acctPosts").value.trim();
+    if (!handle && !postsTxt) {
+      stage.innerHTML = `<div class="alert-bar warn">Provide a target X handle and/or paste recent posts.</div>`;
+      return;
+    }
+
+    const fd = new FormData();
+    fd.append("op_username", handle);
+    fd.append("op_posts_text", postsTxt);
+    fd.append("follower_count", document.getElementById("acctFollowers").value.trim());
+    fd.append("following_count", document.getElementById("acctFollowing").value.trim());
+    fd.append("account_age_days", document.getElementById("acctAge").value.trim());
+    fd.append("profile_bio", document.getElementById("acctBio").value.trim());
+    fd.append("run_fact_check", document.getElementById("acctFactCheck").checked ? "1" : "0");
+
+    const btn = document.getElementById("acctSubmitBtn");
+    btn.disabled = true;
+    btn.textContent = "Investigating...";
+    topStripe.classList.add("busy");
+    const started = performance.now();
+
+    stage.innerHTML = `
+      <div class="loader-card">
+        <div class="loader-top">
+          <div class="loader-title"><span class="spinner"></span><span>Profiling account, articles &amp; building graph...</span></div>
+          <button type="button" class="ghost-btn" id="acctCancelBtn">Cancel</button>
+        </div>
+        <div class="progress-track"><div class="progress-fill indet"></div></div>
+        <div class="loader-meta">
+          <span>Running fraud/scam NLI, duplicate clustering, fact-checks &amp; policy mapping</span>
+          <span id="acctElapsed">0.0s</span>
+        </div>
+      </div>`;
+
+    if (timerId) clearInterval(timerId);
+    timerId = setInterval(() => {
+      const el = document.getElementById("acctElapsed");
+      if (el) el.textContent = `${((performance.now() - started) / 1000).toFixed(1)}s`;
+    }, 100);
+
+    const xhr = new XMLHttpRequest();
+    activeXhr = xhr;
+    document.getElementById("acctCancelBtn").addEventListener("click", () => {
+      if (activeXhr) { activeXhr.abort(); activeXhr = null; }
+    });
+
+    const finish = () => {
+      activeXhr = null;
+      btn.disabled = false;
+      btn.textContent = "Build Evidence Graph";
+      topStripe.classList.remove("busy");
+      if (timerId) { clearInterval(timerId); timerId = null; }
+    };
+
+    xhr.addEventListener("load", () => {
+      finish();
+      if (xhr.status >= 200 && xhr.status < 300) {
+        try {
+          const data = JSON.parse(xhr.responseText);
+          if (!data.ok) {
+            stage.innerHTML = `<div class="alert-bar warn">${esc(data.error || "Could not analyze account.")}</div>`;
+            return;
+          }
+          acctTab = "graph";
+          renderAccountInvestigation(data);
+        } catch {
+          stage.innerHTML = `<div class="alert-bar">Server returned invalid JSON. Check uvicorn logs.</div>`;
+        }
+      } else {
+        stage.innerHTML = `<div class="alert-bar">Investigation failed: HTTP ${esc(xhr.status)}</div>`;
+      }
+    });
+    xhr.addEventListener("error", () => { finish(); stage.innerHTML = `<div class="alert-bar">Network error contacting backend.</div>`; });
+    xhr.addEventListener("abort", () => { finish(); stage.innerHTML = `<div class="alert-bar warn">Investigation cancelled.</div>`; });
+    xhr.open("POST", "/api/investigate-account", true);
+    xhr.setRequestHeader("X-Requested-With", "XMLHttpRequest");
+    xhr.send(fd);
+  });
+
+  function nodeColor(n) {
+    if (n.type === "ACCOUNT") return n.risk >= 68 ? "#8c0a15" : (n.risk >= 46 ? "#8a4b08" : "#121212");
+    if (n.type === "POST") return n.risk >= 62 ? "#b80f1d" : (n.risk >= 36 ? "#b4690e" : "#1b5e3a");
+    if (n.type === "DOMAIN") return (n.meta && n.meta.is_funnel) ? "#991b1b" : "#374151";
+    if (n.type === "RISK_POLICY") return "#b80f1d";
+    if (n.type === "EVIDENCE_SOURCE") return "#1b5e3a";
+    return "#6b665f";
+  }
+
+  function initForceGraph(graphData) {
+    stopGraphSim();
+    const cv = document.getElementById("acctGraphCanvas");
+    const tip = document.getElementById("graphTip");
+    const insp = document.getElementById("nodeInspector");
+    if (!cv || !graphData || !(graphData.nodes || []).length) return;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const W = Math.max(320, cv.clientWidth || 720);
+    const H = 470;
+    cv.width = Math.floor(W * dpr);
+    cv.height = Math.floor(H * dpr);
+    const gctx = cv.getContext("2d");
+    gctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    let showLabels = true;
+    let riskOnly = false;
+    let dragNode = null;
+    let hoverNode = null;
+    let selectedId = "ACCT";
+
+    const nodes = graphData.nodes.map((n, i) => {
+      const ang = (i / Math.max(1, graphData.nodes.length)) * Math.PI * 2;
+      const rad = n.type === "ACCOUNT" ? 0 : (n.type === "POST" ? 115 : 185);
+      return { ...n, x: W / 2 + Math.cos(ang) * rad, y: H / 2 + Math.sin(ang) * rad, vx: 0, vy: 0 };
+    });
+    const byId = Object.fromEntries(nodes.map((n) => [n.id, n]));
+    const edges = (graphData.edges || []).map((e) => ({ ...e, a: byId[e.source], b: byId[e.target] })).filter((e) => e.a && e.b);
+
+    function visibleEdge(e) { return !riskOnly || e.flag; }
+    function visibleNode(n) {
+      if (!riskOnly || n.type === "ACCOUNT") return true;
+      return n.risk >= 45 || edges.some((e) => e.flag && (e.a === n || e.b === n));
+    }
+
+    function showInspector(n) {
+      if (!insp || !n) return;
+      const m = n.meta || {};
+      let body = `<strong>${esc(n.label)}</strong> <span class="tag ${n.risk >= 62 ? "red" : (n.risk >= 36 ? "warn" : "ok")}">${esc(n.type)} &middot; risk ${esc(n.risk)}</span>`;
+      if (n.type === "POST") {
+        body += `<p style="margin:6px 0 4px;">${esc(m.full_text || "")}</p>`;
+        body += `<div class="ev-meta"><span>Fraud ${Math.round((m.fraud_score || 0) * 100)}%</span><span>Rage ${Math.round((m.rage_score || 0) * 100)}%</span><span>Fact-check: ${esc(m.fact_check || "N/A")}</span></div>`;
+        if ((m.triggers || []).length) body += `<div class="ev-meta">${m.triggers.map((t) => `<span class="tag red">${esc(t.replace(/_/g, " "))}</span>`).join("")}</div>`;
+      } else if (n.type === "RISK_POLICY") {
+        body += `<p style="margin:5px 0 2px;">${esc(m.policy || "")} (${esc(m.severity || "")})</p><div class="ev-meta"><span>${esc(m.reference || "")}</span></div>`;
+      } else if (n.type === "DOMAIN") {
+        body += `<div class="ev-meta"><span>Appearances: ${esc(m.count)}</span>${m.is_funnel ? `<span class="tag red">Off-Platform Funnel</span>` : ""}${m.is_shortener ? `<span class="tag warn">URL Shortener</span>` : ""}</div>`;
+      } else if (n.type === "EVIDENCE_SOURCE") {
+        body += `<p style="margin:5px 0 2px;">${esc(m.title || "")}</p>${m.url ? `<a href="${safeUrl(m.url)}" target="_blank" rel="noopener noreferrer" style="color:var(--red);font-size:0.78rem;">Open source</a>` : ""}`;
+      } else if (n.type === "ACCOUNT") {
+        body += `<div class="ev-meta"><span>Tier: ${esc(m.risk_tier || "")}</span><span>Posts: ${esc(m.posts_analyzed ?? "")}</span>${m.followers !== null && m.followers !== undefined ? `<span>Followers: ${esc(m.followers)}</span>` : ""}${m.following !== null && m.following !== undefined ? `<span>Following: ${esc(m.following)}</span>` : ""}</div>`;
+      }
+      insp.innerHTML = body;
+    }
+
+    let ticks = 0;
+    function step() {
+      const vNodes = nodes.filter(visibleNode);
+      if (ticks < 240 || dragNode) {
+        // Repulsion
+        for (let i = 0; i < vNodes.length; i++) {
+          for (let j = i + 1; j < vNodes.length; j++) {
+            const a = vNodes[i], b = vNodes[j];
+            let dx = b.x - a.x, dy = b.y - a.y;
+            let d2 = dx * dx + dy * dy + 16;
+            const d = Math.sqrt(d2);
+            const f = 1900 / d2;
+            const fx = (dx / d) * f, fy = (dy / d) * f;
+            if (a !== dragNode && a.type !== "ACCOUNT") { a.vx -= fx; a.vy -= fy; }
+            if (b !== dragNode && b.type !== "ACCOUNT") { b.vx += fx; b.vy += fy; }
+          }
+        }
+        // Springs
+        for (const e of edges) {
+          if (!visibleEdge(e) || !visibleNode(e.a) || !visibleNode(e.b)) continue;
+          const rest = e.rel === "POSTED" ? 112 : (e.rel === "NEAR_DUPLICATE" ? 68 : 96);
+          const dx = e.b.x - e.a.x, dy = e.b.y - e.a.y;
+          const d = Math.hypot(dx, dy) || 1;
+          const f = (d - rest) * 0.032;
+          const fx = (dx / d) * f, fy = (dy / d) * f;
+          if (e.a !== dragNode && e.a.type !== "ACCOUNT") { e.a.vx += fx; e.a.vy += fy; }
+          if (e.b !== dragNode && e.b.type !== "ACCOUNT") { e.b.vx -= fx; e.b.vy -= fy; }
+        }
+        // Gravity + damping
+        for (const n of vNodes) {
+          if (n === dragNode) continue;
+          if (n.type === "ACCOUNT") { n.x = W / 2; n.y = H / 2; continue; }
+          n.vx += (W / 2 - n.x) * 0.004;
+          n.vy += (H / 2 - n.y) * 0.004;
+          n.vx *= 0.84;
+          n.vy *= 0.84;
+          n.x = Math.max(28, Math.min(W - 28, n.x + n.vx));
+          n.y = Math.max(28, Math.min(H - 28, n.y + n.vy));
+        }
+        ticks++;
+      }
+
+      // Draw
+      gctx.clearRect(0, 0, W, H);
+      for (const e of edges) {
+        if (!visibleEdge(e) || !visibleNode(e.a) || !visibleNode(e.b)) continue;
+        gctx.beginPath();
+        gctx.moveTo(e.a.x, e.a.y);
+        gctx.lineTo(e.b.x, e.b.y);
+        gctx.strokeStyle = e.flag ? `rgba(184,15,29,${(0.35 + e.weight * 0.5).toFixed(2)})` : "rgba(110,104,96,0.34)";
+        gctx.lineWidth = e.flag ? (1.2 + e.weight * 1.8) : 0.9;
+        if (e.rel === "NEAR_DUPLICATE") gctx.setLineDash([4, 3]);
+        else gctx.setLineDash([]);
+        gctx.stroke();
+      }
+      gctx.setLineDash([]);
+
+      for (const n of vNodes) {
+        const col = nodeColor(n);
+        gctx.beginPath();
+        if (n.type === "RISK_POLICY") {
+          const r = n.size * 0.85;
+          gctx.moveTo(n.x, n.y - r); gctx.lineTo(n.x + r, n.y); gctx.lineTo(n.x, n.y + r); gctx.lineTo(n.x - r, n.y); gctx.closePath();
+        } else if (n.type === "DOMAIN") {
+          const r = n.size * 0.72;
+          gctx.rect(n.x - r, n.y - r, r * 2, r * 2);
+        } else {
+          gctx.arc(n.x, n.y, n.size * 0.68, 0, Math.PI * 2);
+        }
+        gctx.fillStyle = col;
+        gctx.fill();
+        gctx.lineWidth = (n.id === selectedId || n === hoverNode) ? 2.6 : 1.4;
+        gctx.strokeStyle = (n.id === selectedId || n === hoverNode) ? "#121212" : "#ffffff";
+        gctx.stroke();
+
+        if (showLabels || n.type === "ACCOUNT" || n.type === "RISK_POLICY" || n === hoverNode) {
+          gctx.font = n.type === "ACCOUNT" ? "700 11px monospace" : "600 10px sans-serif";
+          gctx.fillStyle = "#121212";
+          gctx.textAlign = "center";
+          const lbl = n.label.length > 20 ? `${n.label.slice(0, 19)}…` : n.label;
+          gctx.fillText(lbl, n.x, n.y + n.size * 0.68 + 12);
+        }
+      }
+
+      graphRaf = requestAnimationFrame(step);
+    }
+
+    function pickNode(ev) {
+      const r = cv.getBoundingClientRect();
+      const mx = (ev.clientX - r.left) * (W / r.width);
+      const my = (ev.clientY - r.top) * (H / r.height);
+      return nodes.filter(visibleNode).reverse().find((n) => Math.hypot(mx - n.x, my - n.y) <= Math.max(14, n.size * 0.78));
+    }
+
+    cv.onmousedown = (ev) => {
+      const hit = pickNode(ev);
+      if (hit) { dragNode = hit; selectedId = hit.id; showInspector(hit); ticks = Math.min(ticks, 120); }
+    };
+    cv.onmousemove = (ev) => {
+      const r = cv.getBoundingClientRect();
+      const mx = (ev.clientX - r.left) * (W / r.width);
+      const my = (ev.clientY - r.top) * (H / r.height);
+      if (dragNode && dragNode.type !== "ACCOUNT") {
+        dragNode.x = Math.max(28, Math.min(W - 28, mx));
+        dragNode.y = Math.max(28, Math.min(H - 28, my));
+        dragNode.vx = 0; dragNode.vy = 0;
+        ticks = Math.min(ticks, 180);
+        return;
+      }
+      const hit = pickNode(ev);
+      hoverNode = hit || null;
+      if (hit && tip) {
+        tip.style.display = "block";
+        tip.style.left = `${Math.min(W - 180, Math.max(8, ev.clientX - r.left + 12))}px`;
+        tip.style.top = `${Math.max(8, ev.clientY - r.top - 10)}px`;
+        tip.textContent = `${hit.type} | ${hit.label} | risk ${hit.risk}`;
+      } else if (tip) {
+        tip.style.display = "none";
+      }
+    };
+    window.addEventListener("mouseup", () => { dragNode = null; });
+    cv.onmouseleave = () => { if (tip) tip.style.display = "none"; };
+
+    document.getElementById("gToggleLabels")?.addEventListener("click", (e) => {
+      showLabels = !showLabels;
+      e.target.textContent = `Labels: ${showLabels ? "On" : "Off"}`;
+    });
+    document.getElementById("gToggleRisk")?.addEventListener("click", (e) => {
+      riskOnly = !riskOnly;
+      e.target.textContent = riskOnly ? "Show All" : "Risk Paths Only";
+      ticks = 0;
+    });
+    document.getElementById("gRelayout")?.addEventListener("click", () => { ticks = 0; });
+    document.getElementById("gSavePng")?.addEventListener("click", () => {
+      const a = document.createElement("a");
+      a.download = `evidence-graph-${(lastDossier && lastDossier.username) || "account"}.png`;
+      a.href = cv.toDataURL("image/png");
+      a.click();
+    });
+
+    showInspector(byId["ACCT"]);
+    step();
+  }
+
+  function renderAccountInvestigation(data) {
+    lastDossier = data;
+    const rs = Number(data.composite_risk_score || 0);
+    const tone = rs >= 68 ? "red" : (rs >= 46 ? "warn" : "ok");
+    const dos = data.policy_dossier || {};
+    const gm = (data.graph && data.graph.metrics) || {};
+    const sub = data.subscores || {};
+    const ef = data.engagement_farming || {};
+    const prof = data.profile_audit || {};
+
+    let html = "";
+    if (data.low_sample_warning) {
+      html += `<div class="alert-bar warn">Small post sample (${esc((data.analyzed_posts || []).length)} post(s)). Add 6–12+ recent posts for stronger account-level evidence.</div>`;
+    }
+
+    html += `
+      <div class="verdict-card tone-${tone}">
+        <div class="verdict-top">
+          <div>
+            <div class="eyebrow" style="color:var(--muted);">Account Enforcement Risk Score &mdash; @${esc(data.username)}</div>
+            <div style="margin-top:6px;">
+              <span class="score-figure score-${tone}">${esc(rs)}</span>
+              <span class="score-denom">/ 100 risk</span>
+            </div>
+          </div>
+          <div style="text-align:right;">
+            <span class="stamp ${tone}">${esc(String(data.risk_tier || "").replace(/_/g, " "))}</span>
+            <div class="muted-note" style="font-family:var(--mono);font-size:0.71rem;margin-top:6px;">${esc(dos.dossier_id || "")} &middot; ${esc(String(dos.recommended_action || "").replace(/_/g, " "))}</div>
+          </div>
+        </div>
+        <div class="meter"><div class="meter-fill" style="width:${Math.max(0, Math.min(100, rs))}%;background:${hexForTone(tone)};"></div></div>
+        <div class="analyzed-quote">
+          <div style="flex:1;min-width:220px;">${esc(dos.action_summary || "")}</div>
+          <button type="button" class="ghost-btn" id="exportDossierBtn">Export T&amp;S JSON</button>
+        </div>
+      </div>`;
+
+    const tabs = [
+      { id: "graph", label: `Evidence Graph (${gm.node_count || 0})` },
+      { id: "dossier", label: `Policy Dossier (${(dos.triggered_policies || []).length})` },
+      { id: "posts", label: `Posts & Articles (${(data.analyzed_posts || []).length})` },
+      { id: "signals", label: "Fraud & Spam Signals" },
+    ];
+    if (!tabs.some((t) => t.id === acctTab)) acctTab = "graph";
+
+    html += `<nav class="tabs-bar">` + tabs.map((t) => `<button type="button" class="tab-btn ${t.id === acctTab ? "active" : ""}" data-atab="${t.id}">${esc(t.label)}</button>`).join("") + `</nav>`;
+
+    /* GRAPH TAB */
+    html += `<div class="tab-pane ${acctTab === "graph" ? "active" : ""}" data-apane="graph">
+      <div class="kv-grid" style="margin-bottom:12px;">
+        <div class="kv"><div class="kv-label">Nodes / Edges</div><div class="kv-val">${esc(gm.node_count || 0)} / ${esc(gm.edge_count || 0)}</div></div>
+        <div class="kv"><div class="kv-label">Flagged Edges</div><div class="kv-val" style="color:var(--red);">${esc(gm.flagged_edges || 0)} (${Math.round((gm.high_risk_edge_ratio || 0) * 100)}%)</div></div>
+        <div class="kv"><div class="kv-label">Duplicate Pairs</div><div class="kv-val">${esc(gm.duplicate_post_pairs || 0)}</div></div>
+        <div class="kv"><div class="kv-label">Funnel Domains</div><div class="kv-val" style="color:${(gm.funnel_domains || []).length ? "var(--red)" : "var(--ok)"};">${esc((gm.funnel_domains || []).length)}</div></div>
+      </div>
+      <div class="graph-wrap">
+        <div class="graph-toolbar">
+          <div style="font-family:var(--mono);font-size:0.72rem;font-weight:700;">Interactive Force Graph (drag / hover / click)</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;">
+            <button type="button" class="ghost-btn" id="gToggleRisk">Risk Paths Only</button>
+            <button type="button" class="ghost-btn" id="gToggleLabels">Labels: On</button>
+            <button type="button" class="ghost-btn" id="gRelayout">Re-layout</button>
+            <button type="button" class="ghost-btn" id="gSavePng">Save PNG</button>
+          </div>
+        </div>
+        <canvas id="acctGraphCanvas" class="graph-canvas"></canvas>
+        <div id="graphTip" class="graph-tip"></div>
+        <div class="graph-legend">
+          <span><i class="leg-dot" style="background:#8c0a15;"></i>Account</span>
+          <span><i class="leg-dot" style="background:#b80f1d;"></i>High-Risk Post / Policy</span>
+          <span><i class="leg-dot" style="background:#b4690e;"></i>Moderate Post</span>
+          <span><i class="leg-dot" style="background:#1b5e3a;"></i>Clean Post / Fact-Check Source</span>
+          <span><i class="leg-dot" style="background:#374151;border-radius:0;"></i>Domain (red = funnel)</span>
+          <span><i class="leg-dot" style="background:#6b665f;"></i>Repeated @Mention / #Tag</span>
+        </div>
+      </div>
+      <div id="nodeInspector" class="node-inspector"></div>
+
+    ${data.gnn_analysis && data.gnn_analysis.checkpoint_loaded ? `
+      <div class="section-card" style="margin-bottom:14px;">
+        <div class="section-head">
+          <h3>PyTorch GAT Subgraph Classifier (SimpleGATAccountNet)</h3>
+          <span class="tag ${data.gnn_analysis.verdict === "HIGH_RISK_SUBGRAPH" ? "red" : (data.gnn_analysis.verdict === "MODERATE_SUBGRAPH" ? "warn" : "ok")}">${esc(data.gnn_analysis.gat_risk_score)}/100 &middot; ${esc(data.gnn_analysis.verdict)}</span>
+        </div>
+        <div class="ev-meta"><span>Top attention neighbors:</span>${(data.gnn_analysis.top_attention_nodes || []).map((n) => `<span class="tag">${esc(n.label.slice(0, 18))} (${esc(n.attention)})</span>`).join("")}</div>
+        <p class="muted-note">${esc(data.gnn_analysis.note)}</p>
+      </div>` : ""}
+
+      <div class="science-box">${esc(dos.human_review_note || "")}</div>
+    </div>`;
+
+    /* DOSSIER TAB */
+    html += `<div class="tab-pane ${acctTab === "dossier" ? "active" : ""}" data-apane="dossier">
+      <div class="section-card">
+        <div class="section-head">
+          <h3>Trust &amp; Safety Policy Evidence Dossier</h3>
+          <span class="tag ${tone}">${esc(dos.dossier_id || "")}</span>
+        </div>
+        <div class="ev-meta" style="margin-bottom:10px;">
+          <span>SHA-256: ${esc((dos.sha256_digest || "").slice(0, 24))}…</span>
+          <span>UTC: ${esc((dos.generated_at_utc || "").slice(0, 19))}</span>
+        </div>
+        ${(dos.triggered_policies || []).length ? `
+          <div style="overflow-x:auto;"><table class="dossier-table">
+            <tr><th>Severity</th><th>Policy Category</th><th>Posts</th><th>Reference</th></tr>
+            ${dos.triggered_policies.map((tp) => `
+              <tr>
+                <td><span class="tag ${tp.severity === "CRITICAL" || tp.severity === "HIGH" ? "red" : "warn"}">${esc(tp.severity)}</span></td>
+                <td><strong>${esc(tp.policy)}</strong></td>
+                <td style="font-family:var(--mono);">${esc(tp.evidence_count)} (${esc((tp.post_ids || []).join(", "))})</td>
+                <td style="color:var(--ink-2);font-size:0.78rem;">${esc(tp.reference)}</td>
+              </tr>`).join("")}
+          </table></div>` : `<p class="muted-note">No policy-risk categories crossed threshold in this sample.</p>`}
+        <div class="science-box" style="margin-top:12px;">${esc(dos.human_review_note || "")}</div>
+      </div>
+    </div>`;
+
+    /* POSTS & ARTICLES TAB */
+    html += `<div class="tab-pane ${acctTab === "posts" ? "active" : ""}" data-apane="posts">
+      <div class="section-card">
+        <div class="section-head"><h3>Analyzed Posts &amp; Linked Articles</h3></div>
+        ${(data.analyzed_posts || []).map((ap) => {
+          const pc = ap.post_risk >= 62 ? "red" : (ap.post_risk >= 36 ? "warn" : "ok");
+          const arts = (ap.linked_articles || []).map((a) => `<div class="ev-why"><strong>Linked article:</strong> ${esc(a.title)} (${esc(a.url)})</div>`).join("");
+          return `<div class="ev-row">
+            <div style="font-size:0.9rem;"><strong>#${esc(ap.id)}</strong> &mdash; ${esc(ap.text)}</div>
+            ${arts}
+            <div class="ev-meta">
+              <span class="tag ${pc}">Risk ${esc(ap.post_risk)}/100</span>
+              <span>Fraud ${Math.round((ap.fraud_score || 0) * 100)}%</span>
+              <span>Rage ${Math.round((ap.rage_score || 0) * 100)}%</span>
+              <span>Beg ${Math.round((ap.engagement_beg_score || 0) * 100)}%</span>
+              <span>FC: ${esc((ap.fact_check && ap.fact_check.verdict) || "N/A")}</span>
+              ${(ap.triggers || []).map((tr) => `<span class="tag red">${esc(tr.replace(/_/g, " "))}</span>`).join("")}
+            </div>
+          </div>`;
+        }).join("")}
+      </div>
+    </div>`;
+
+    /* SIGNALS TAB */
+    html += `<div class="tab-pane ${acctTab === "signals" ? "active" : ""}" data-apane="signals">
+      <div class="section-card">
+        <div class="section-head"><h3>Account Risk Subscores</h3></div>
+        <div class="kv-grid">
+          <div class="kv"><div class="kv-label">Fraud / Scam</div><div class="kv-val">${esc(sub.fraud_and_scam)}</div><div class="mini-bar"><div style="width:${esc(sub.fraud_and_scam || 0)}%;"></div></div></div>
+          <div class="kv"><div class="kv-label">Rage / Farming</div><div class="kv-val">${esc(sub.engagement_farming_rage)}</div><div class="mini-bar"><div style="width:${esc(sub.engagement_farming_rage || 0)}%;"></div></div></div>
+          <div class="kv"><div class="kv-label">Link / Dup Spam</div><div class="kv-val">${esc(sub.spam_link_graph)}</div><div class="mini-bar"><div style="width:${esc(sub.spam_link_graph || 0)}%;"></div></div></div>
+          <div class="kv"><div class="kv-label">Profile Anomaly</div><div class="kv-val">${esc(sub.profile_anomaly)}</div><div class="mini-bar"><div style="width:${esc(sub.profile_anomaly || 0)}%;"></div></div></div>
+        </div>
+        ${(prof.flags || []).length ? `<ul class="clean-list" style="margin-top:12px;">${prof.flags.map((f) => `<li><strong>${esc(f.code)}:</strong> ${esc(f.detail)}</li>`).join("")}</ul>` : `<p class="muted-note" style="margin-top:10px;">No profile-level anomalies flagged.</p>`}
+      </div>
+      ${(ef.reasons || []).length ? `<div class="section-card"><div class="section-head"><h3>Engagement-Farming History Notes</h3></div><ul class="clean-list">${ef.reasons.map((r) => `<li>${esc(r)}</li>`).join("")}</ul></div>` : ""}
+      ${(data.domain_stats || []).length ? `<div class="section-card"><div class="section-head"><h3>Linked Domains &amp; Funnels</h3></div>${data.domain_stats.map((ds) => `<div class="ev-row"><div class="ev-meta" style="margin-top:0;"><strong style="color:var(--ink);">${esc(ds.domain)}</strong><span>${esc(ds.count)} post(s)</span>${ds.is_funnel ? `<span class="tag red">Off-Platform Funnel</span>` : ""}${ds.is_shortener ? `<span class="tag warn">URL Shortener</span>` : ""}</div></div>`).join("")}</div>` : ""}
+    </div>`;
+
+    stage.innerHTML = html;
+
+    stage.querySelectorAll("[data-atab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        acctTab = btn.getAttribute("data-atab");
+        stage.querySelectorAll("[data-atab]").forEach((b) => b.classList.toggle("active", b === btn));
+        stage.querySelectorAll("[data-apane]").forEach((p) => p.classList.toggle("active", p.getAttribute("data-apane") === acctTab));
+        if (acctTab === "graph") requestAnimationFrame(() => initForceGraph(data.graph));
+      });
+    });
+
+    document.getElementById("exportDossierBtn")?.addEventListener("click", () => {
+      if (!lastDossier) return;
+      const blob = new Blob([JSON.stringify(lastDossier, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `ts-dossier-${lastDossier.username || "account"}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    });
+
+    if (acctTab === "graph") requestAnimationFrame(() => initForceGraph(data.graph));
+  }
+
+
+  /* ---- CIB Multi-Account Coordination Detector ---- */
+  const cibFormEl = document.getElementById("cibForm");
+  if (cibFormEl) {
+    document.getElementById("cibClearBtn").addEventListener("click", () => {
+      if (activeXhr) { activeXhr.abort(); activeXhr = null; }
+      stopGraphSim();
+      cibFormEl.reset();
+      stage.innerHTML = `<div class="empty-hero"><div class="eyebrow">CIB Squad Detection</div><h2>Detect coordinated posting rings and astroturf networks.</h2><p>Paste timestamped posts from multiple accounts to build co-tweet, co-link, co-retweet, co-reply, and co-similarity graphs.</p></div>`;
+    });
+
+    cibFormEl.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (activeXhr) { activeXhr.abort(); activeXhr = null; }
+      stopGraphSim();
+      const raw = document.getElementById("cibPosts").value.trim();
+      if (!raw) {
+        stage.innerHTML = `<div class="alert-bar warn">Paste posts from at least 2 accounts first.</div>`;
+        return;
+      }
+      const fd = new FormData();
+      fd.append("cib_posts_text", raw);
+      fd.append("time_window_s", document.getElementById("cibWindow").value.trim() || "60");
+      const btn = document.getElementById("cibSubmitBtn");
+      btn.disabled = true; btn.textContent = "Mapping..."; topStripe.classList.add("busy");
+
+      const xhr = new XMLHttpRequest();
+      activeXhr = xhr;
+      xhr.addEventListener("load", () => {
+        activeXhr = null; btn.disabled = false; btn.textContent = "Detect Squads"; topStripe.classList.remove("busy");
+        if (xhr.status >= 200 && xhr.status < 300) {
+          try {
+            const res = JSON.parse(xhr.responseText);
+            if (!res.ok) { stage.innerHTML = `<div class="alert-bar warn">${esc(res.error)}</div>`; return; }
+            renderCibReport(res);
+          } catch { stage.innerHTML = `<div class="alert-bar">Invalid JSON from /api/detect-cib.</div>`; }
+        } else { stage.innerHTML = `<div class="alert-bar">CIB detection failed: HTTP ${esc(xhr.status)}</div>`; }
+      });
+      xhr.addEventListener("error", () => { activeXhr = null; btn.disabled = false; btn.textContent = "Detect Squads"; topStripe.classList.remove("busy"); stage.innerHTML = `<div class="alert-bar">Network error.</div>`; });
+      xhr.open("POST", "/api/detect-cib", true);
+      xhr.send(fd);
+    });
+  }
+
+  function renderCibReport(data) {
+    const tone = data.cib_risk_score >= 65 ? "red" : (data.cib_risk_score >= 35 ? "warn" : "ok");
+    const eb = data.edge_breakdown || {};
+    const html = `
+      <div class="verdict-card tone-${tone}">
+        <div class="verdict-top">
+          <div>
+            <div class="eyebrow" style="color:var(--muted);">Coordinated Inauthentic Behavior Score</div>
+            <div style="margin-top:6px;"><span class="score-figure score-${tone}">${esc(data.cib_risk_score)}</span><span class="score-denom">/ 100</span></div>
+          </div>
+          <div style="text-align:right;">
+            <span class="stamp ${tone}">${esc(String(data.risk_tier || "").replace(/_/g, " "))}</span>
+            <div class="muted-note" style="font-family:var(--mono);font-size:0.71rem;margin-top:6px;">Window: ${esc(data.time_window_s)}s &middot; ${esc(data.accounts_count)} accounts</div>
+          </div>
+        </div>
+        <div class="meter"><div class="meter-fill" style="width:${Math.min(100, data.cib_risk_score)}%;background:${hexForTone(tone)};"></div></div>
+        <div class="analyzed-quote"><span>SHA-256: ${esc((data.sha256_digest || "").slice(0, 22))}…</span><button type="button" class="ghost-btn" id="expCibBtn">Export CIB JSON</button></div>
+      </div>
+      <div class="kv-grid" style="margin-bottom:14px;">
+        <div class="kv"><div class="kv-label">Squads Found</div><div class="kv-val">${esc((data.squads || []).length)}</div></div>
+        <div class="kv"><div class="kv-label">Co-Tweet / Sim</div><div class="kv-val">${esc(eb.co_tweet || 0)} / ${esc(eb.co_similarity || 0)}</div></div>
+        <div class="kv"><div class="kv-label">Co-Link</div><div class="kv-val">${esc(eb.co_link || 0)}</div></div>
+        <div class="kv"><div class="kv-label">Co-RT / Reply</div><div class="kv-val">${esc(eb.co_retweet || 0)} / ${esc(eb.co_reply || 0)}</div></div>
+      </div>
+      <div class="section-card">
+        <div class="section-head"><h3>Detected Coordination Squads</h3></div>
+        ${(data.squads || []).length ? data.squads.map((sq) => `<div class="ev-row"><strong>${esc(sq.squad_id)}</strong> (${esc(sq.size)} accounts, ${esc(sq.internal_edges)} edges): ${esc(sq.accounts.join(", "))}</div>`).join("") : `<p class="muted-note">No synchronized multi-account squads crossed threshold.</p>`}
+      </div>
+      <div class="section-card">
+        <div class="section-head"><h3>Coordination Edges (${(data.edges || []).length})</h3></div>
+        ${(data.edges || []).map((e) => `<div class="ev-row"><div class="ev-meta" style="margin-top:0;"><span class="tag ${e.flag ? "red" : "warn"}">${esc(e.kind)} (w=${esc(e.weight)})</span><strong>${esc(e.source)} &harr; ${esc(e.target)}</strong>${e.min_gap_s !== null ? `<span>gap ${esc(e.min_gap_s)}s</span>` : ""}</div><div class="ev-why">${esc(e.sample)}</div></div>`).join("") || `<p class="muted-note">No coordinated edges found.</p>`}
+        <div class="science-box">${esc(data.caveat)}</div>
+      </div>`;
+    stage.innerHTML = html;
+    document.getElementById("expCibBtn")?.addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "cib-squad-report.json"; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    });
+  }
+
+
+  /* ---- DL Lab & Ablation Dashboard ---- */
+  async function loadDlLab() {
+    stage.innerHTML = `<div class="loader-card"><div class="loader-title"><span class="spinner"></span><span>Loading PyTorch DL Lab report...</span></div></div>`;
+    try {
+      const rep = await (await fetch("/api/dl-lab/report")).json();
+      if (!rep.ready) {
+        stage.innerHTML = `<div class="alert-bar warn">${esc(rep.note)}</div>`;
+        return;
+      }
+      const rows = (rep.ablation || []).map((r) => `
+        <tr>
+          <td><strong>${esc(r.model)}</strong></td>
+          <td style="font-family:var(--mono);">${esc(r.accuracy)}</td>
+          <td style="font-family:var(--mono);font-weight:700;">${esc(r.macro_f1)}</td>
+          <td style="font-family:var(--mono);">${esc(r.macro_auroc ?? "N/A")}</td>
+          <td style="font-family:var(--mono);">${esc(r.ece)}</td>
+          <td style="font-family:var(--mono);">${esc(r.brier)}</td>
+          <td style="font-family:var(--mono);">${esc(r.selective_acc_85cov ?? "—")}</td>
+        </tr>`).join("");
+      const ts = encodeURIComponent(rep.trained_at_utc || Date.now());
+      stage.innerHTML = `
+        <div class="verdict-card tone-${rep.data_source === "synthetic_demo" ? "warn" : "ok"}">
+          <div class="verdict-top">
+            <div>
+              <div class="eyebrow" style="color:var(--muted);">Deep Learning Capstone Evaluation Lab</div>
+              <h2 style="font-family:var(--serif);margin:6px 0 0;">EviCrossModalNet + SimpleGATAccountNet</h2>
+            </div>
+            <span class="stamp ${rep.data_source === "synthetic_demo" ? "warn" : "ok"}">${esc(rep.data_source)}</span>
+          </div>
+          <p class="muted-note" style="margin-top:8px;">${esc(rep.warning || "")}</p>
+          <div class="ev-meta">
+            <span>Splits: Train ${esc(rep.splits.train)} / Val ${esc(rep.splits.val)} / Test ${esc(rep.splits.test)}</span>
+            <span>Temp T=${esc(rep.temperature)}</span>
+            <span>GAT Val AUROC=${esc(rep.gat_val_auroc)}</span>
+          </div>
+        </div>
+        <div class="section-card">
+          <div class="section-head"><h3>5-Way Architecture Ablation Study</h3></div>
+          <div style="overflow-x:auto;"><table class="dossier-table">
+            <tr><th>Variant</th><th>Acc</th><th>Macro-F1</th><th>AUROC</th><th>ECE &darr;</th><th>Brier &darr;</th><th>Acc @85% Cov</th></tr>
+            ${rows}
+          </table></div>
+        </div>
+        <div class="kv-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;">
+          <div class="section-card" style="margin:0;"><div class="section-head"><h3>Training &amp; Validation Curves</h3></div><img src="/api/dl-lab/plot/training_curves?t=${ts}" style="width:100%;border:1px solid var(--rule);" alt="Training curves"></div>
+          <div class="section-card" style="margin:0;"><div class="section-head"><h3>Test Confusion Matrix</h3></div><img src="/api/dl-lab/plot/confusion_matrix?t=${ts}" style="width:100%;border:1px solid var(--rule);" alt="Confusion matrix"></div>
+          <div class="section-card" style="margin:0;"><div class="section-head"><h3>ECE Reliability Diagram</h3></div><img src="/api/dl-lab/plot/calibration_reliability?t=${ts}" style="width:100%;border:1px solid var(--rule);" alt="Reliability diagram"></div>
+          <div class="section-card" style="margin:0;"><div class="section-head"><h3>Ablation Bar Chart</h3></div><img src="/api/dl-lab/plot/ablation_bar?t=${ts}" style="width:100%;border:1px solid var(--rule);" alt="Ablation chart"></div>
+        </div>
+        <div class="section-card" style="margin-top:14px;">
+          <div class="section-head"><h3>Recommended Real Benchmark Datasets for Final Viva / Report</h3></div>
+          <ul class="clean-list">
+            <li><strong>Fakeddit</strong> (multimodal text+image fake news, fine-grained classes) &mdash; export extracted features to CSV and pass <code>--mode csv</code>.</li>
+            <li><strong>TwiBot-22</strong> (graph-based Twitter bot detection) &mdash; train <code>SimpleGATAccountNet</code> on real coordinated account subgraphs.</li>
+            <li><strong>Deepfake-Eval-2024 / WildRF / Fake Speech Wild</strong> &mdash; test robustness against real social-platform compression and re-uploads.</li>
+          </ul>
+        </div>`;
+    } catch (err) {
+      stage.innerHTML = `<div class="alert-bar">Failed to load DL Lab report: ${esc(err.message)}</div>`;
+    }
+  }
+  document.getElementById("loadLabBtn")?.addEventListener("click", loadDlLab);
+
+  /* ---- Rendering Helpers ---- */
+  function renderStatSvg(series, claimedVal) {
+    if (!series || series.length < 2) return "";
+    const w = 520, h = 110, padL = 44, padR = 14, padT = 12, padB = 22;
+    const vals = series.map((p) => Number(p.value));
+    if (claimedVal !== null && claimedVal !== undefined) vals.push(Number(claimedVal));
+    let mn = Math.min(...vals), mx = Math.max(...vals);
+    if (mx - mn < 1e-6) { mn -= 1; mx += 1; }
+    const xOf = (i) => padL + (i / (series.length - 1)) * (w - padL - padR);
+    const yOf = (v) => padT + (1 - (v - mn) / (mx - mn)) * (h - padT - padB);
+    const pts = series.map((p, i) => `${xOf(i).toFixed(1)},${yOf(p.value).toFixed(1)}`).join(" ");
+    const dots = series.map((p, i) => `<circle cx="${xOf(i).toFixed(1)}" cy="${yOf(p.value).toFixed(1)}" r="2.4" fill="#121212"><title>${esc(p.year)}: ${esc(p.value)}</title></circle>`).join("");
+    const claimLine = (claimedVal !== null && claimedVal !== undefined)
+      ? `<line x1="${padL}" y1="${yOf(claimedVal).toFixed(1)}" x2="${w - padR}" y2="${yOf(claimedVal).toFixed(1)}" stroke="#b80f1d" stroke-width="1.6" stroke-dasharray="5,4" />
+         <text x="${w - padR - 2}" y="${Math.max(11, yOf(claimedVal) - 4).toFixed(1)}" text-anchor="end" fill="#b80f1d" font-size="9.5" font-family="monospace" font-weight="700">Claim: ${esc(Number(claimedVal).toLocaleString())}</text>`
+      : "";
+    return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;display:block;margin-top:10px;background:#f8f6f2;border:1px solid #e1dbd2;">
+      <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${h - padB}" stroke="#c8c0b4" stroke-width="1" />
+      <line x1="${padL}" y1="${h - padB}" x2="${w - padR}" y2="${h - padB}" stroke="#c8c0b4" stroke-width="1" />
+      <text x="${padL - 5}" y="${padT + 4}" text-anchor="end" fill="#6b665f" font-size="9" font-family="monospace">${esc(Number(mx).toPrecision(3))}</text>
+      <text x="${padL - 5}" y="${h - padB}" text-anchor="end" fill="#6b665f" font-size="9" font-family="monospace">${esc(Number(mn).toPrecision(3))}</text>
+      <text x="${padL}" y="${h - 7}" text-anchor="start" fill="#6b665f" font-size="9" font-family="monospace">${esc(series[0].year)}</text>
+      <text x="${w - padR}" y="${h - 7}" text-anchor="end" fill="#6b665f" font-size="9" font-family="monospace">${esc(series[series.length - 1].year)}</text>
+      ${claimLine}
+      <polyline fill="none" stroke="#121212" stroke-width="1.8" points="${pts}" />
+      ${dots}
+    </svg>`;
+  }
+
+  function renderEvidenceRows(items, qCls) {
+    return items.map((h) => {
+      const tCls = h.source_tier === "FACT_CHECKER"
+        ? "warn"
+        : (h.source_tier === "PRIMARY_OFFICIAL" ? "ok" : "");
+      const ratingTag = h.fact_check_rating
+        ? `<span class="tag red">Rating: ${esc(h.fact_check_rating)}</span>`
+        : "";
+      const disTag = h.verifier_disagreement
+        ? `<span class="tag warn">Verifier disagreement</span>`
+        : "";
+      const ce = (h.rerank_score !== null && h.rerank_score !== undefined)
+        ? `<span>CE ${(h.rerank_score * 100).toFixed(0)}%</span>`
+        : "";
+      return `
+        <div class="ev-row">
+          <a class="ev-link" href="${safeUrl(h.url)}" target="_blank" rel="noopener noreferrer">${esc(h.title)}</a>
+          ${h.quote ? `<blockquote class="ev-quote ${qCls}">&ldquo;${esc(h.quote)}&rdquo;</blockquote>` : ""}
+          ${h.why ? `<p class="ev-why">${esc(h.why)}</p>` : ""}
+          <div class="ev-meta">
+            <span class="tag ${tCls}">${esc(tierName(h.source_tier))}</span>
+            <span>${esc(h.source)}</span>
+            ${ratingTag}${disTag}
+            <span>${h.full_text_fetched ? "Full text" : "Snippet"}</span>
+            <span>Match ${Math.round((h.similarity || 0) * 100)}%</span>
+            <span>NLI ${Math.round((h.confidence || 0) * 100)}%</span>
+            ${ce}
+            ${h.published_at ? `<span>${esc(String(h.published_at).slice(0, 16))}</span>` : ""}
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function renderReport(data) {
+    lastReport = data;
+    const tone = toneForVerdict(data.verdict);
+    const score = data.credibility_score;
+    const scCls = colorClassForScore(score);
+    const barW = score === null ? 0 : Math.max(0, Math.min(100, Number(score)));
+
+    const contra = data.contradicting_sources || [];
+    const supp = data.supporting_sources || [];
+    const ctxItems = data.related_context || [];
+    const rej = data.rejected_sources || [];
+    const evCount = contra.length + supp.length + ctxItems.length;
+    const hasForensics = Boolean(data.media_analysis || data.spectral_forensics || data.cross_modal || data.video_kinematics);
+    const hasPsych = Boolean(data.interaction_psychology || data.claim_intelligence || (data.ai_text_detection && data.ai_text_detection.enabled));
+    const hasOp = Boolean(data.op_account);
+    const hasBias = Boolean(data.bias_analysis && data.bias_analysis.analyzed);
+    const hasStats = Boolean(data.official_stats);
+
+    let html = (data.warnings || []).map((w) => `<div class="alert-bar warn">${esc(w)}</div>`).join("");
+
+    html += `
+      <div class="verdict-card tone-${tone}">
+        <div class="verdict-top">
+          <div>
+            <div class="eyebrow" style="color:var(--muted);">Credibility Assessment</div>
+            <div style="margin-top:6px;">
+              <span class="score-figure score-${scCls}">${score === null ? "N/A" : esc(score)}</span>
+              ${score !== null ? `<span class="score-denom">/ 100</span>` : ""}
+            </div>
+          </div>
+          <div style="text-align:right;">
+            <span class="stamp ${tone}">${esc(String(data.verdict || "UNVERIFIED").replace(/_/g, " "))}</span>
+            <div class="muted-note" style="font-family:var(--mono);font-size:0.71rem;margin-top:6px;">
+              ${esc(data.risk_tier || "")}
+            </div>
+          </div>
+        </div>
+        <div class="meter">
+          <div class="meter-fill" style="width:${barW}%;background:${hexForTone(scCls === "muted" ? "slate" : scCls)};"></div>
+        </div>
+        <div class="analyzed-quote">
+          <div style="flex:1;min-width:220px;">
+            ${data.claim_analyzed ? `<strong>Analyzed:</strong> ${esc(data.claim_analyzed)}` : "<strong>Media-only submission</strong>"}
+          </div>
+          <button type="button" class="ghost-btn" id="exportBtn">Export JSON</button>
+        </div>
+      </div>
+    `;
+
+    // Tabs
+    const tabs = [
+      { id: "overview", label: "Overview" },
+      { id: "evidence", label: `Evidence (${evCount})` },
+      ...(hasBias ? [{ id: "bias", label: `Bias (${(data.bias_analysis.flagged_claims || []).length})` }] : []),
+      ...(hasStats ? [{ id: "stats", label: `Official Data (${(data.official_stats.checks || []).length})` }] : []),
+      ...(hasForensics ? [{ id: "forensics", label: "Forensics" }] : []),
+      ...(hasPsych ? [{ id: "psych", label: "Psychology & AI" }] : []),
+      ...(hasOp ? [{ id: "op", label: "OP Account" }] : [])
+    ];
+    if (!tabs.some((t) => t.id === activeTab)) activeTab = "overview";
+
+    html += `<nav class="tabs-bar" role="tablist">`;
+    html += tabs.map((t) => `
+      <button type="button" class="tab-btn ${t.id === activeTab ? "active" : ""}"
+        data-tab="${t.id}" role="tab">${esc(t.label)}</button>
+    `).join("");
+    html += `</nav>`;
+
+    /* ---- TAB: OVERVIEW ---- */
+    html += `<div class="tab-pane ${activeTab === "overview" ? "active" : ""}" data-pane="overview">`;
+
+    if (data.reasoning && data.reasoning.length) {
+      html += `
+        <div class="section-card accent-${tone === "slate" ? "warn" : tone}">
+          <div class="section-head"><h3>Dissection Reasoning</h3></div>
+          <ul class="clean-list">${data.reasoning.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>
+        </div>
+      `;
+    }
+
+
+    if (data.official_stats && data.official_stats.checked && (data.official_stats.checks || []).length) {
+      const osOv = data.official_stats;
+      const ovTone = toneForVerdict(osOv.overall_verdict);
+      html += `<div class="section-card accent-${ovTone === "slate" ? "warn" : ovTone}">
+        <div class="section-head">
+          <h3>UN &amp; Government Statistical Verification</h3>
+          <span class="tag ${ovTone}">${esc(String(osOv.overall_verdict || "").replace(/_/g, " "))}</span>
+        </div>
+        ${(osOv.checks || []).map((c) => `
+          <div class="ev-row">
+            <div style="font-size:0.9rem;"><strong>${esc(c.label)} (${esc(c.country)}, ${esc(c.ref_year)}):</strong> ${esc(c.explanation)}</div>
+            <div class="ev-meta">
+              <span class="tag ${toneForVerdict(c.verdict)}">${esc(String(c.verdict).replace(/_/g, " "))}</span>
+              <a href="${safeUrl(c.source_url)}" target="_blank" rel="noopener noreferrer" style="color:var(--red);">${esc(c.primary_provider)}</a>
+            </div>
+          </div>`).join("")}
+      </div>`;
+    }
+
+
+    if (data.bias_analysis && data.bias_analysis.analyzed && (data.bias_analysis.active_bias_detected || (data.bias_analysis.reported_or_condemned || []).length)) {
+      const ba = data.bias_analysis;
+      const bTone = ba.bias_tier === "HIGH_BIAS_DETECTED" ? "red" : (ba.bias_tier === "MODERATE_BIAS_SIGNALS" ? "warn" : "ok");
+      html += `<div class="section-card accent-${bTone}">
+        <div class="section-head">
+          <h3>Vulnerable-Group Bias Check</h3>
+          <span class="tag ${bTone}">${esc(ba.overall_bias_score)}/100 &middot; ${esc(String(ba.bias_tier || "").replace(/_/g, " "))}</span>
+        </div>
+        <div class="ev-meta" style="margin-top:0;">
+          ${(ba.active_groups || []).length ? `<span>Flagged targets: <strong>${esc(ba.active_groups.join(", "))}</strong></span>` : `<span>No endorsed bias above threshold</span>`}
+          <span>Contradicting sources retrieved: <strong>${esc(ba.total_contradicting_sources || 0)}</strong></span>
+          <span>Quoted/condemned mentions excluded: <strong>${esc((ba.reported_or_condemned || []).length)}</strong></span>
+        </div>
+      </div>`;
+    }
+
+    if (data.conformal) {
+      const cf = data.conformal;
+      const setHtml = (cf.prediction_set || []).map((c) => (
+        `<span class="tag ${c === "SUPPORTED" ? "ok" : (c === "REFUTED" ? "red" : "warn")}">${esc(c)}</span>`
+      )).join(" ");
+      html += `
+        <div class="section-card">
+          <div class="section-head">
+            <h3>Uncertainty &amp; Conformal Set</h3>
+            <span class="tag ${cf.calibrated ? "ok" : ""}">${cf.calibrated ? "Calibrated" : "Heuristic Fallback"}</span>
+          </div>
+          <div class="kv-grid">
+            <div class="kv"><div class="kv-label">Prediction Set</div><div style="margin-top:5px;">${setHtml}</div></div>
+            <div class="kv"><div class="kv-label">Entropy</div><div class="kv-val">${esc(cf.normalized_entropy)}</div></div>
+            <div class="kv"><div class="kv-label">Margin</div><div class="kv-val">${esc(cf.confidence_margin)}</div></div>
+            <div class="kv"><div class="kv-label">Abstain</div><div class="kv-val" style="color:${cf.abstain_recommended ? "var(--warn)" : "var(--ok)"};">${cf.abstain_recommended ? "Yes" : "No"}</div></div>
+          </div>
+          <div class="ev-meta">
+            <span>${esc(cf.mode)}</span>
+            <span>Target coverage: ${pct(cf.target_coverage)}</span>
+            ${data.mutual_implication_score !== null && data.mutual_implication_score !== undefined ? `<span>MIS: ${esc(data.mutual_implication_score)}</span>` : ""}
+          </div>
+        </div>
+      `;
+    }
+
+
+    if (data.proof_pipeline) {
+      const pp = data.proof_pipeline;
+      const qa = pp.averitec_qa || {};
+      const dt = pp.disagreement_type || {};
+      const pt = pp.proof_trace || {};
+      const cn = pp.community_notes_bridging || {};
+      const qasHtml = (qa.qa_pairs || []).map((q) => `
+        <div class="ev-row">
+          <div style="font-size:0.86rem;"><strong>Q (${esc(q.type)}):</strong> ${esc(q.question)}</div>
+          <div class="ev-why"><strong>A:</strong> ${esc(q.answer_excerpt)}</div>
+          <div class="ev-meta">
+            <span class="tag ${q.evidence_quality >= 0.55 ? "ok" : (q.evidence_quality > 0 ? "warn" : "red")}">Quality ${pct(q.evidence_quality)}</span>
+            ${q.source ? `<a href="${safeUrl(q.url)}" target="_blank" rel="noopener noreferrer" style="color:var(--red);">${esc(q.source)}</a>` : `<span>No answer</span>`}
+          </div>
+        </div>`).join("");
+      const traceHtml = (pt.steps || []).slice(0, 6).map((s) => `
+        <div class="ev-row">
+          <div class="ev-meta" style="margin-top:0;">
+            <span class="tag ${s.relation === "CONTRADICTS" ? "red" : (s.relation === "CORROBORATES" ? "ok" : "")}">${esc(s.operator)} ${esc(s.relation)}</span>
+            <strong>${esc(s.source)}</strong>
+            <span>w=${esc(s.weighted_vote)}</span>
+          </div>
+          <div class="ev-why">${esc(s.premise)}</div>
+        </div>`).join("");
+      const cnRows = cn.available ? (cn.notes || []).map((n) => `
+        <div class="kv">
+          <div class="kv-label">${esc(n.note)}</div>
+          <div class="kv-val">${esc(n.note_intercept)}</div>
+          <div class="muted-note" style="font-size:0.68rem;">|f|=${esc(n.abs_factor)} ${n.x_strict_helpful ? "&middot; X&ge;0.40" : (n.cross_tier_bridged ? "&middot; Bridged" : "")}</div>
+        </div>`).join("") : "";
+      html += `
+        <div class="section-card">
+          <div class="section-head">
+            <h3>Verifying Proof, Conflict Typing &amp; Community Notes Bridging</h3>
+            <span class="tag">${esc(dt.label || "")}</span>
+          </div>
+          <div class="kv-grid">
+            <div class="kv"><div class="kv-label">AVeriTeC Joint</div><div class="kv-val">${esc(qa.joint_averitec_score ?? 0)}</div></div>
+            <div class="kv"><div class="kv-label">Evidence Quality</div><div class="kv-val">${pct(qa.mean_evidence_quality)}</div></div>
+            <div class="kv"><div class="kv-label">Proof Verdict</div><div class="kv-val" style="font-size:0.78rem;">${esc(String(pt.derived_verdict || "").replace(/_/g, " "))}</div></div>
+            <div class="kv"><div class="kv-label">CN Consensus</div><div class="kv-val" style="font-size:0.78rem;">${cn.available ? esc(cn.leading_consensus) : "N/A"}</div></div>
+          </div>
+          ${cnRows ? `<div style="margin-top:10px;"><div class="eyebrow" style="color:var(--muted);margin-bottom:5px;">Community Notes Matrix Factorization (&lambda;<sub>i</sub>=0.15, &lambda;<sub>f</sub>=0.03)</div><div class="kv-grid c3">${cnRows}</div><p class="muted-note">${esc(cn.explanation || "")}</p></div>` : ""}
+          ${(pp.loki_queries || []).length ? `<div class="ev-meta" style="margin-top:10px;"><span>Loki 3-queries:</span>${pp.loki_queries.map((x) => `<span class="tag">${esc(x.role)}: ${esc(x.query.slice(0, 42))}</span>`).join("")}</div>` : ""}
+          <details class="audit" style="margin-top:10px;">
+            <summary>AVeriTeC Q&amp;A Evidence &amp; ProoFVer Proof Trace (${(qa.qa_pairs || []).length} Q&amp;A, ${(pt.steps || []).length} steps)</summary>
+            <div style="margin-top:8px;">${qasHtml}</div>
+            <div style="margin-top:10px;border-top:1px solid var(--rule);padding-top:8px;"><strong>Natural-Logic Proof Trace:</strong>${traceHtml}</div>
+          </details>
+        </div>`;
+    }
+
+
+    if (data.evidential_fusion) {
+      const ef = data.evidential_fusion;
+      if (ef.checkpoint_loaded) {
+        const bCls = ef.predicted_class === "REAL" ? "ok" : (ef.predicted_class === "FAKE" ? "red" : "warn");
+        html += `<div class="section-card">
+          <div class="section-head">
+            <h3>EviCrossModalNet (Dirichlet Uncertainty Fusion)</h3>
+            <span class="tag ${bCls}">${esc(ef.predicted_class)} &middot; ${esc(ef.data_source)}</span>
+          </div>
+          <div class="kv-grid">
+            <div class="kv"><div class="kv-label">Vacuity (u=K/S)</div><div class="kv-val" style="color:${ef.abstain_flag ? "var(--warn)" : "var(--ok)"};">${esc(ef.vacuity_uncertainty)}</div></div>
+            <div class="kv"><div class="kv-label">P(REAL) Cal.</div><div class="kv-val">${pct(ef.calibrated_probs.REAL)}</div></div>
+            <div class="kv"><div class="kv-label">P(FAKE) Cal.</div><div class="kv-val">${pct(ef.calibrated_probs.FAKE)}</div></div>
+            <div class="kv"><div class="kv-label">P(OOC) Cal.</div><div class="kv-val">${pct(ef.calibrated_probs.MISLEADING_OOC)}</div></div>
+          </div>
+          <div class="ev-meta">
+            <span>Gates &rarr; Text: ${pct(ef.learned_gates.text)}</span>
+            <span>Visual: ${pct(ef.learned_gates.visual)}</span>
+            <span>Meta/Prov: ${pct(ef.learned_gates.meta_provenance)}</span>
+            <span>T=${esc(ef.temperature)}</span>
+          </div>
+          <p class="muted-note">${esc(ef.note)}</p>
+        </div>`;
+      }
+    }
+
+    if (data.argumentation_graph) {
+      const ag = data.argumentation_graph;
+      const vCls = ag.verdict === "SUPPORTED" ? "ok" : (ag.verdict === "REFUTED" ? "red" : "warn");
+      const atk = (ag.inter_source_attacks || []).map((t) => `<li>${esc(t)}</li>`).join("");
+      const syn = (ag.syndication_clusters || []).map((c) => (
+        `<li>${esc(c.primary_source)} + ${c.copies.length} copy (${esc(c.copies.join(", "))})</li>`
+      )).join("");
+      html += `
+        <div class="section-card">
+          <div class="section-head">
+            <h3>Argumentation Graph (ArgCheck)</h3>
+            <span class="tag ${vCls}">${esc(ag.verdict)} &middot; DCF &beta;=${esc(data.asymmetric_dcf_beta ?? 1.9)}</span>
+          </div>
+          <div class="kv-grid">
+            <div class="kv"><div class="kv-label">Claim Status</div><div class="kv-val">${esc(ag.claim_status)}</div></div>
+            <div class="kv"><div class="kv-label">Indep. Attackers</div><div class="kv-val">${esc(ag.independent_contradictions)}/${esc(ag.raw_contradictions)}</div></div>
+            <div class="kv"><div class="kv-label">Indep. Supporters</div><div class="kv-val">${esc(ag.independent_supports)}/${esc(ag.raw_supports)}</div></div>
+            <div class="kv"><div class="kv-label">Defeated Nodes</div><div class="kv-val">${esc((ag.defeated_nodes || []).length)}</div></div>
+          </div>
+          ${atk ? `<ul class="clean-list" style="margin-top:10px;">${atk}</ul>` : ""}
+          ${syn ? `<p class="muted-note"><strong>Syndication merged:</strong></p><ul class="clean-list">${syn}</ul>` : ""}
+          ${(ag.adversarial_queries || []).length ? `<p class="muted-note"><strong>Counter-query:</strong> ${esc(ag.adversarial_queries[0])}</p>` : ""}
+        </div>
+      `;
+    }
+
+    const mw = data.modality_weights || {};
+    if (Object.keys(mw).length) {
+      html += `
+        <div class="section-card">
+          <div class="section-head"><h3>Adaptive Modality Weights</h3></div>
+          <div class="kv-grid">${Object.entries(mw).map(([k, v]) => `
+            <div class="kv">
+              <div class="kv-label">${esc(k.replace(/_/g, " "))}</div>
+              <div class="kv-val">${(Number(v) * 100).toFixed(1)}%</div>
+              <div class="mini-bar"><div style="width:${(Number(v) * 100).toFixed(1)}%;"></div></div>
+            </div>`).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    if ((data.claim_breakdown || []).length > 1) {
+      html += `
+        <div class="section-card">
+          <div class="section-head"><h3>Claim-by-Claim Breakdown</h3></div>
+          ${data.claim_breakdown.map((c) => `
+            <div class="ev-row">
+              <div style="font-size:0.9rem;">${esc(c.claim)}</div>
+              <div class="ev-meta">
+                <span class="tag ${toneForVerdict(c.verdict)}">${esc(c.verdict)}</span>
+                <span>Contradicting: ${esc(c.contradicting_count)}</span>
+                <span>Supporting: ${esc(c.supporting_count)}</span>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    html += `</div>`;
+
+    /* ---- TAB: EVIDENCE ---- */
+    html += `<div class="tab-pane ${activeTab === "evidence" ? "active" : ""}" data-pane="evidence">`;
+
+    const xai = data.xai_explainability;
+    if (xai && (xai.nli_token_attribution || xai.stance_matrix || xai.entity_matrix)) {
+      if (xai.nli_token_attribution) {
+        const ta = xai.nli_token_attribution;
+        const st = xai.nli_template_stability;
+        const isCon = ta.target_stance === "CONTRADICTS";
+        const spans = (ta.tokens || []).map((tk) => {
+          const imp = Number(tk.impact || 0);
+          if (imp <= 0.015) return `<span>${esc(tk.word)}</span>`;
+          const alpha = Math.min(0.45, imp * 1.4 + 0.12).toFixed(2);
+          const bg = isCon ? `rgba(184,15,29,${alpha})` : `rgba(27,94,58,${alpha})`;
+          return `<span title="Impact: ${imp >= 0 ? "+" : ""}${imp}" style="background:${bg};padding:1px 4px;border-radius:2px;font-weight:600;">${esc(tk.word)}</span>`;
+        }).join(" ");
+        html += `<div class="section-card">
+          <div class="section-head">
+            <h3>NLI Token Attribution &mdash; ${esc(xai.top_source || "Top Evidence")}</h3>
+            ${st ? `<span class="tag ${st.stable ? "ok" : "warn"}">${esc(st.verdict.replace(/_/g, " "))}</span>` : ""}
+          </div>
+          <p class="muted-note" style="margin-bottom:8px;">Highlighted words most shifted DeBERTa-v3 toward <strong>${esc(ta.target_stance)}</strong> (base ${pct(ta.base_prob)}).</p>
+          <div style="line-height:1.85;font-size:0.9rem;background:var(--alabaster);padding:10px 12px;border:1px solid var(--rule);">${spans}</div>
+          ${st ? `<div class="ev-meta"><span>Templates: ${esc((st.labels || []).join(" / "))}</span><span>Std: ${esc(st.prob_std)}</span></div>` : ""}
+        </div>`;
+      }
+
+      if (xai.stance_matrix) {
+        const sm = xai.stance_matrix;
+        const names = sm.sources || [];
+        const hdr = `<tr><th style="text-align:left;padding:6px;border:1px solid var(--rule);font-size:0.7rem;"></th>${names.map((n) => `<th style="padding:6px;border:1px solid var(--rule);font-size:0.68rem;font-family:var(--mono);max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${esc(n)}">${esc(n.slice(0, 12))}</th>`).join("")}</tr>`;
+        const rows = (sm.matrix || []).map((row, i) => `<tr><th style="text-align:left;padding:6px;border:1px solid var(--rule);font-size:0.7rem;font-family:var(--mono);white-space:nowrap;">${esc(names[i].slice(0, 14))}</th>${row.map((cell) => {
+          const bg = cell.rel === "self" ? "#e1dbd2" : (cell.rel === "agree" ? "#f2f8f4" : (cell.rel === "conflict" ? "#fdf2f3" : "#ffffff"));
+          const col = cell.rel === "agree" ? "#1b5e3a" : (cell.rel === "conflict" ? "#b80f1d" : "#6b665f");
+          const lbl = cell.rel === "self" ? "—" : (cell.rel === "agree" ? `AGR ${Math.round(cell.conf * 100)}` : (cell.rel === "conflict" ? `CON ${Math.round(cell.conf * 100)}` : "NEU"));
+          return `<td style="padding:6px;border:1px solid var(--rule);background:${bg};color:${col};font-family:var(--mono);font-size:0.68rem;font-weight:700;text-align:center;">${lbl}</td>`;
+        }).join("")}</tr>`).join("");
+        html += `<div class="section-card">
+          <div class="section-head">
+            <h3>Pairwise Source Stance Matrix</h3>
+            <span class="tag">${esc(sm.agree_pairs)} agree &middot; ${esc(sm.conflict_pairs)} conflict</span>
+          </div>
+          <div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;">${hdr}${rows}</table></div>
+        </div>`;
+      }
+
+      if (xai.entity_matrix && (xai.entity_matrix.entities || []).length) {
+        const em = xai.entity_matrix;
+        html += `<div class="section-card">
+          <div class="section-head">
+            <h3>Named Entity Verification Matrix</h3>
+            <span class="tag">${esc(em.model)}</span>
+          </div>
+          <div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:0.8rem;">
+            <tr><th style="text-align:left;padding:6px;border-bottom:2px solid var(--ink);">Entity</th><th style="padding:6px;border-bottom:2px solid var(--ink);">Type</th><th style="padding:6px;border-bottom:2px solid var(--ink);">Sup</th><th style="padding:6px;border-bottom:2px solid var(--ink);">Con</th><th style="padding:6px;border-bottom:2px solid var(--ink);">Ctx</th><th style="padding:6px;border-bottom:2px solid var(--ink);">Status</th></tr>
+            ${em.entities.map((e) => `<tr>
+              <td style="padding:6px;border-bottom:1px solid var(--rule);font-weight:600;">${esc(e.entity)}</td>
+              <td style="padding:6px;border-bottom:1px solid var(--rule);text-align:center;"><span class="tag">${esc(e.type)}</span></td>
+              <td style="padding:6px;border-bottom:1px solid var(--rule);text-align:center;color:var(--ok);font-family:var(--mono);">${esc(e.supporting_count)}</td>
+              <td style="padding:6px;border-bottom:1px solid var(--rule);text-align:center;color:var(--red);font-family:var(--mono);">${esc(e.contradicting_count)}</td>
+              <td style="padding:6px;border-bottom:1px solid var(--rule);text-align:center;font-family:var(--mono);">${esc(e.context_count)}</td>
+              <td style="padding:6px;border-bottom:1px solid var(--rule);text-align:center;"><span class="tag ${e.status === "CORROBORATED" ? "ok" : (e.status === "CONTESTED" ? "red" : (e.status === "DISPUTED" ? "warn" : ""))}">${esc(e.status.replace(/_/g, " "))}</span></td>
+            </tr>`).join("")}
+          </table></div>
+        </div>`;
+      }
+    }
+
+    html += `<div class="section-card ${contra.length ? "accent-red" : ""}">
+      <div class="section-head">
+        <h3>Contradicting Evidence &amp; Debunks</h3>
+        <span class="tag ${contra.length ? "red" : ""}">${contra.length}</span>
+      </div>
+      ${contra.length ? renderEvidenceRows(contra, "bad") : `<p class="muted-note">No entity-matched, high-confidence contradicting passage or fact-check debunk found.</p>`}
+    </div>`;
+
+    if (supp.length) {
+      html += `<div class="section-card accent-ok">
+        <div class="section-head">
+          <h3>Corroborating Sources</h3>
+          <span class="tag ok">${supp.length}</span>
+        </div>
+        ${renderEvidenceRows(supp, "good")}
+      </div>`;
+    }
+
+    if (ctxItems.length) {
+      html += `<div class="section-card">
+        <div class="section-head">
+          <h3>Related Neutral Context</h3>
+          <span class="tag">${ctxItems.length}</span>
+        </div>
+        ${renderEvidenceRows(ctxItems, "")}
+      </div>`;
+    }
+
+    if (rej.length) {
+      html += `<div class="section-card">
+        <details class="audit">
+          <summary>Filtered-Out Articles Audit Log (${rej.length} excluded)</summary>
+          <div style="margin-top:10px;">
+            ${rej.map((r) => `
+              <div class="ev-row">
+                <a class="ev-link" style="font-size:0.88rem;" href="${safeUrl(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.title)}</a>
+                <div class="ev-meta"><span>${esc(r.source)}</span><span>Excluded: ${esc(r.reason)}</span></div>
+              </div>
+            `).join("")}
+          </div>
+        </details>
+      </div>`;
+    }
+    html += `</div>`;
+
+    /* ---- TAB: FORENSICS ---- */
+    if (hasForensics) {
+      const m = data.media_analysis || {};
+      const sp = data.spectral_forensics;
+      const cm = data.cross_modal;
+      const vk = data.video_kinematics;
+      html += `<div class="tab-pane ${activeTab === "forensics" ? "active" : ""}" data-pane="forensics">`;
+
+      html += `<div class="section-card">
+        <div class="section-head"><h3>Spatial, Audio &amp; Spectral Forensics${m.filename ? ` — ${esc(m.filename)}` : ""}</h3></div>
+        <div class="kv-grid c3">
+          <div class="kv"><div class="kv-label">Video Fake Prob.</div><div class="kv-val">${pct(m.video_fake_prob)}</div></div>
+          <div class="kv"><div class="kv-label">Audio Fake Prob.</div><div class="kv-val">${pct(m.audio_fake_prob)}</div></div>
+          <div class="kv"><div class="kv-label">Image Fake Prob.</div><div class="kv-val">${pct(m.image_fake_prob)}</div></div>
+        </div>
+        ${sp && sp.high_freq_ratio !== undefined ? `
+          <div class="kv-grid" style="margin-top:10px;">
+            <div class="kv"><div class="kv-label">FFT High/Mid</div><div class="kv-val">${esc(sp.high_freq_ratio)}</div></div>
+            <div class="kv"><div class="kv-label">Peak Z-Score</div><div class="kv-val">${esc(sp.spectral_peak_zscore)}</div></div>
+            <div class="kv"><div class="kv-label">Haar DWT Diag</div><div class="kv-val">${esc(sp.dwt_diag_ratio)}</div></div>
+            <div class="kv"><div class="kv-label">Freq Anomaly</div><div class="kv-val">${pct(sp.heuristic_spectral_score)}</div></div>
+          </div>
+          ${safeImg(sp.spectrum_png_b64) ? `
+            <img class="spectrum-img" src="${safeImg(sp.spectrum_png_b64)}" alt="Original, FFT, and Noise Residual">
+            <div class="cap-row"><span>Original Frame</span><span>2D FFT Log-Magnitude</span><span>5x5 Noise Residual</span></div>
+          ` : ""}
+          <p class="muted-note">${esc(sp.caveat || "")}</p>
+        ` : ""}
+        ${m.transcript ? `<div class="science-box"><strong>Extracted Transcript:</strong> ${esc(m.transcript)}</div>` : ""}
+      </div>`;
+
+
+      if (m.saliency_xai && safeImg(m.saliency_xai.heatmap_png_b64)) {
+        const sx = m.saliency_xai;
+        html += `<div class="section-card">
+          <div class="section-head">
+            <h3>Deepfake Saliency Attribution</h3>
+            <span class="tag">${esc(sx.method)} &middot; Focus: ${esc(sx.focus_region)}</span>
+          </div>
+          <img class="spectrum-img" src="${safeImg(sx.heatmap_png_b64)}" alt="Original and saliency overlay">
+          <div class="cap-row"><span>Original Frame</span><span>Crimson Sensitivity Overlay (Top 20% mass: ${pct(sx.concentration_ratio)})</span><span></span></div>
+          <p class="muted-note">${esc(sx.caveat)}</p>
+        </div>`;
+      }
+
+      if (m.ela_forensics && safeImg(m.ela_forensics.ela_png_b64)) {
+        const el = m.ela_forensics;
+        html += `<div class="section-card">
+          <div class="section-head">
+            <h3>JPEG Error Level Analysis (ELA)</h3>
+            <span class="tag ${el.localized_tamper_risk >= 0.6 ? "red" : (el.localized_tamper_risk >= 0.35 ? "warn" : "ok")}">Tamper Risk: ${pct(el.localized_tamper_risk)}</span>
+          </div>
+          <img class="spectrum-img" src="${safeImg(el.ela_png_b64)}" alt="Original and ELA map">
+          <div class="cap-row"><span>Original (q=${esc(el.quality)})</span><span>ELA Residual (Block CV: ${esc(el.block_heterogeneity_cv)})</span><span></span></div>
+          <p class="muted-note">${esc(el.caveat)}</p>
+        </div>`;
+      }
+
+      if (m.audio_spoof_timeline && safeImg(m.audio_spoof_timeline.spectrogram_png_b64)) {
+        const at = m.audio_spoof_timeline;
+        html += `<div class="section-card">
+          <div class="section-head">
+            <h3>Audio Mel-Spectrogram &amp; Temporal Spoof Curve</h3>
+            <span class="tag ${at.partial_splice_alert ? "red" : "ok"}">${at.partial_splice_alert ? "Partial Splice Alert" : "Consistent"} (Jump: ${pct(at.max_window_jump)})</span>
+          </div>
+          <img class="spectrum-img" src="${safeImg(at.spectrogram_png_b64)}" alt="Mel spectrogram and spoof probability curve">
+          <div class="cap-row"><span>0.0s</span><span>Dashed line = 0.50 spoof threshold</span><span>${esc(at.duration_s)}s</span></div>
+          <p class="muted-note">${esc(at.caveat)}</p>
+        </div>`;
+      }
+
+      if (m.siglip_media_type) {
+        const smt = m.siglip_media_type;
+        html += `<div class="section-card">
+          <div class="section-head">
+            <h3>Zero-Shot Media Archetype (SigLIP)</h3>
+            <span class="tag">${esc(smt.top_label.replace(/_/g, " "))} (${pct(smt.top_prob)})</span>
+          </div>
+          <div class="kv-grid c3">${(smt.distribution || []).map((d) => `
+            <div class="kv">
+              <div class="kv-label">${esc(d.label.replace(/_/g, " "))}</div>
+              <div class="kv-val">${Math.round(d.prob * 100)}%</div>
+              <div class="mini-bar"><div style="width:${Math.round(d.prob * 100)}%;"></div></div>
+            </div>`).join("")}
+          </div>
+        </div>`;
+      }
+
+      if (m.ocr_extraction && m.ocr_extraction.text) {
+        html += `<div class="section-card">
+          <div class="section-head">
+            <h3>Extracted OCR / Chyron Text (EasyOCR)</h3>
+            <span class="tag">${esc(m.ocr_extraction.source)} &middot; Conf ${pct(m.ocr_extraction.confidence)}</span>
+          </div>
+          <div class="science-box">${esc(m.ocr_extraction.text)}</div>
+        </div>`;
+      }
+
+
+      if (m.provenance) {
+        const pv = m.provenance;
+        const c2 = pv.c2pa || {};
+        const md = pv.metadata || {};
+        const hs = pv.hashes || {};
+        const vt = pv.vault || {};
+        const cmv = pv.copy_move || {};
+        html += `<div class="section-card">
+          <div class="section-head">
+            <h3>C2PA Provenance, Metadata &amp; Recycled-Media Vault</h3>
+            <span class="tag ${c2.present ? (c2.valid ? "ok" : "red") : ""}">${c2.present ? (c2.valid ? "C2PA Valid" : "C2PA Invalid") : "No C2PA"}</span>
+          </div>
+          <div class="kv-grid">
+            <div class="kv"><div class="kv-label">C2PA AI Flag</div><div class="kv-val">${c2.present ? (c2.ai_generated_declared ? "Yes" : "No") : "N/A"}</div></div>
+            <div class="kv"><div class="kv-label">Metadata Risk</div><div class="kv-val" style="color:${(md.metadata_risk || 0) >= 0.6 ? "var(--red)" : "var(--ink)"};">${pct(md.metadata_risk)}</div></div>
+            <div class="kv"><div class="kv-label">Vault Match</div><div class="kv-val" style="color:${vt.recycled_hit ? "var(--red)" : "var(--ok)"};">${vt.recycled_hit ? `HIT (${(vt.matches || []).length})` : "New"}</div></div>
+            <div class="kv"><div class="kv-label">Copy-Move Risk</div><div class="kv-val" style="color:${(cmv.copy_move_risk || 0) >= 0.5 ? "var(--red)" : "var(--ok)"};">${pct(cmv.copy_move_risk)}</div></div>
+          </div>
+          ${hs.phash ? `<div class="ev-meta"><span>pHash: ${esc(hs.phash)}</span><span>dHash: ${esc(hs.dhash)}</span><span>aHash: ${esc(hs.ahash)}</span><span>wHash: ${esc(hs.whash)}</span>${hs.pdq ? `<span>PDQ: ${esc(hs.pdq.slice(0, 16))}…</span>` : ""}</div>` : ""}
+          ${(md.flags || []).length ? `<ul class="clean-list" style="margin-top:9px;">${md.flags.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>` : ""}
+          ${vt.note ? `<p class="muted-note">${esc(vt.note)}</p>` : ""}
+          ${safeImg(cmv.overlay_png_b64) ? `<img class="spectrum-img" src="${safeImg(cmv.overlay_png_b64)}" alt="Copy-move forgery vectors"><div class="cap-row"><span>Original Frame</span><span>Matched Cloned Block Vectors (${esc(cmv.pairs_found)} pairs)</span><span></span></div><p class="muted-note">${esc(cmv.caveat || "")}</p>` : ""}
+        </div>`;
+      }
+
+
+      if (m.robustness_test && (m.robustness_test.tests || []).length) {
+        const rb = m.robustness_test;
+        html += `<div class="section-card">
+          <div class="section-head">
+            <h3>Platform Degradation Robustness Test</h3>
+            <span class="tag ${(rb.retention_score ?? 100) >= 75 ? "ok" : ((rb.retention_score ?? 100) >= 50 ? "warn" : "red")}">Retention: ${rb.retention_score === null ? "N/A" : `${esc(rb.retention_score)}/100`} &middot; Flips: ${esc(rb.flips_under_degradation)}</span>
+          </div>
+          <div style="overflow-x:auto;"><table class="dossier-table">
+            <tr><th>Perturbation</th><th>Fake Prob</th><th>Verdict</th><th>Drift</th><th>pHash Dist</th></tr>
+            ${rb.tests.map((t) => `<tr>
+              <td>${esc(t.perturbation)}</td>
+              <td style="font-family:var(--mono);">${pct(t.fake_prob)}</td>
+              <td><span class="tag ${t.flipped ? "red" : (t.verdict === "FAKE" ? "red" : "ok")}">${esc(t.verdict)}${t.flipped ? " (FLIP)" : ""}</span></td>
+              <td style="font-family:var(--mono);">${t.score_drift === null ? "N/A" : esc(t.score_drift)}</td>
+              <td style="font-family:var(--mono);">${t.phash_hamming === null ? "—" : esc(t.phash_hamming)}</td>
+            </tr>`).join("")}
+          </table></div>
+          <p class="muted-note">${esc(rb.caveat)}</p>
+        </div>`;
+      }
+
+      if (sp && sp.dinov2_rigid) {
+        const dr = sp.dinov2_rigid;
+        html += `<div class="section-card">
+          <div class="section-head"><h3>DINOv2 Perturbation Stability (RIGID)</h3></div>
+          <div class="kv-grid">
+            <div class="kv"><div class="kv-label">Final CLS Sim</div><div class="kv-val">${esc(dr.rigid_gauss_final_sim)}</div></div>
+            <div class="kv"><div class="kv-label">Mid CLS (L6)</div><div class="kv-val">${esc(dr.rigid_gauss_mid_sim)}</div></div>
+            <div class="kv"><div class="kv-label">FFT / Haar</div><div class="kv-val">${esc(dr.freq_band_sim)}/${esc(dr.haar_hf_sim)}</div></div>
+            <div class="kv"><div class="kv-label">OOD Synth Risk</div><div class="kv-val" style="color:${dr.ood_synthetic_risk >= 0.6 ? "var(--red)" : "var(--ok)"};">${pct(dr.ood_synthetic_risk)}</div></div>
+          </div>
+          <p class="muted-note">${esc(dr.caveat || "")}</p>
+        </div>`;
+      }
+
+      if (cm) {
+        const al = cm.image_text_alignment;
+        const tp = cm.temporal_consistency;
+        html += `<div class="section-card">
+          <div class="section-head"><h3>Cross-Modal Alignment (SigLIP)</h3></div>
+          <div class="kv-grid c3">
+            ${al ? `<div class="kv"><div class="kv-label">Claim vs Foil</div><div class="kv-val" style="color:${al.out_of_context_risk ? "var(--red)" : "var(--ink)"};">${pct(al.relative_vs_foil_prob)}</div></div>` : ""}
+            ${al ? `<div class="kv"><div class="kv-label">Sigmoid Prob.</div><div class="kv-val">${esc(al.mean_sigmoid_prob)}</div></div>` : ""}
+            ${tp ? `<div class="kv"><div class="kv-label">Min Frame Cont.</div><div class="kv-val" style="color:${tp.splice_alert ? "var(--red)" : "var(--ok)"};">${esc(tp.min_frame_similarity)}</div></div>` : ""}
+          </div>
+        </div>`;
+      }
+
+      if (vk) {
+        const of = vk.optical_flow || {};
+        const rp = vk.rppg;
+        const ls = vk.lip_sync;
+        const bm = vk.blink_metrics;
+        const bars = (vk.timeline || []).map((pt) => {
+          const h = Math.max(8, Math.round(pt.motion_anom * 100));
+          const col = pt.motion_anom >= 0.65 ? "#b80f1d" : (pt.motion_anom >= 0.40 ? "#8a4b08" : "#1b5e3a");
+          return `<div class="t-bar" title="${esc(pt.t)}s | motion ${esc(pt.motion_anom)} | jaw ${esc(pt.jaw_open)} | audio ${esc(pt.audio_rms)}" style="height:${h}%;background:${col};"></div>`;
+        }).join("");
+        html += `<div class="section-card">
+          <div class="section-head"><h3>Video Kinematics, Lip-Sync &amp; rPPG (${esc(vk.frames_analyzed)} frames)</h3></div>
+          <div class="kv-grid">
+            <div class="kv"><div class="kv-label">Flow Jerk Ratio</div><div class="kv-val">${esc(of.jerk_spike_ratio)}</div></div>
+            <div class="kv"><div class="kv-label">Kin. Anomaly</div><div class="kv-val" style="color:${vk.kinematic_anomaly_score >= 0.6 ? "var(--red)" : "var(--ok)"};">${pct(vk.kinematic_anomaly_score)}</div></div>
+            <div class="kv"><div class="kv-label">Lip-Sync / Lag</div><div class="kv-val">${ls ? `${esc(ls.zero_lag_corr)}/${esc(ls.estimated_lag_ms)}ms` : "N/A"}</div></div>
+            <div class="kv"><div class="kv-label">rPPG Pulse</div><div class="kv-val">${rp && rp.available ? `${esc(rp.estimated_bpm)} bpm` : "N/A"}</div></div>
+          </div>
+          ${bm ? `<div class="ev-meta"><span>Faces: ${esc(vk.faces_detected)}</span><span>Blinks/min: ${esc(bm.blinks_per_min ?? "N/A")}</span><span>Asymmetry: ${esc(bm.mean_asymmetry ?? "N/A")}</span>${vk.head_pose_vel_p95_deg !== null ? `<span>Head vel p95: ${esc(vk.head_pose_vel_p95_deg)} deg/f</span>` : ""}</div>` : ""}
+          ${bars ? `<div class="timeline">${bars}</div><div class="muted-note">Hover bars to inspect per-second motion, jaw aperture, and audio RMS energy.</div>` : ""}
+          <p class="muted-note">${esc(vk.caveat || "")}</p>
+        </div>`;
+      }
+
+      html += `</div>`;
+    }
+
+    /* ---- TAB: PSYCHOLOGY & AI ---- */
+    if (hasPsych) {
+      html += `<div class="tab-pane ${activeTab === "psych" ? "active" : ""}" data-pane="psych">`;
+      if (data.claim_intelligence) {
+        const ci = data.claim_intelligence;
+        html += `<div class="section-card">
+          <div class="section-head"><h3>Check-Worthiness, Subjectivity &amp; Framing</h3></div>
+          <div class="kv-grid c3" style="margin-bottom:10px;">
+            <div class="kv"><div class="kv-label">Check-Worthy</div><div class="kv-val">${pct(ci.checkworthy_prob)}</div></div>
+            <div class="kv"><div class="kv-label">Subjectivity</div><div class="kv-val">${pct(ci.subjectivity_prob)}</div></div>
+            <div class="kv"><div class="kv-label">Tone</div><div class="kv-val">${esc(ci.tone)}</div></div>
+          </div>
+          <div class="kv-grid c3">${Object.entries(ci.manipulation_scores || {}).map(([k, v]) => `
+            <div class="kv">
+              <div class="kv-label">${esc(k.replace(/_/g, " "))}</div>
+              <div class="kv-val">${Math.round(Number(v) * 100)}%</div>
+              <div class="mini-bar"><div style="width:${Math.round(Number(v) * 100)}%;background:${k === "neutral_reporting" ? "#1b5e3a" : (v >= 0.6 ? "#b80f1d" : "#8a4b08")};"></div></div>
+            </div>`).join("")}
+          </div>
+        </div>`;
+      }
+
+      if (data.interaction_psychology) {
+        const ip = data.interaction_psychology;
+        const rm = ip.reality_monitoring || {};
+        const pr = ip.prosody;
+        const af = ip.affect_congruence;
+        const cards = ((ip.persuasion_radar || {}).prebunking_cards || []).map((c) => `
+          <div class="prebunk">
+            <strong>${esc(c.label)} (${Math.round(c.score * 100)}%)</strong> &mdash; ${esc(c.psychology)}
+            <div style="margin-top:4px;font-weight:600;">Verification check: ${esc(c.check_question)}</div>
+          </div>`).join("");
+        const flags = (ip.interaction_flags || []).map((f) => `<li>${esc(f)}</li>`).join("");
+        html += `<div class="section-card">
+          <div class="section-head"><h3>Interaction Psychology &amp; Prebunking</h3></div>
+          <div class="kv-grid">
+            <div class="kv"><div class="kv-label">Detail Spec.</div><div class="kv-val">${pct(rm.specificity_score)}</div></div>
+            <div class="kv"><div class="kv-label">Hedge / Filler</div><div class="kv-val">${esc(rm.hedging_count ?? 0)}/${esc(rm.filler_count ?? 0)}</div></div>
+            <div class="kv"><div class="kv-label">Speech Rate</div><div class="kv-val">${pr && pr.words_per_sec ? `${esc(pr.words_per_sec)} w/s` : "N/A"}</div></div>
+            <div class="kv"><div class="kv-label">Voice Affect</div><div class="kv-val">${af && af.enabled ? (af.incongruence_alert ? "Mismatch" : "Aligned") : "Off"}</div></div>
+          </div>
+          ${flags ? `<ul class="clean-list" style="margin-top:10px;">${flags}</ul>` : ""}
+          ${cards ? `<div style="margin-top:10px;">${cards}</div>` : ""}
+          <div class="science-box">${esc(ip.myth_buster_note || "")}</div>
+        </div>`;
+      }
+
+      if (data.ai_text_detection && data.ai_text_detection.enabled) {
+        const at = data.ai_text_detection;
+        html += `<div class="section-card">
+          <div class="section-head">
+            <h3>AI-Text Curvature (Fast-DetectGPT)</h3>
+            <span class="tag ${at.sufficient_length ? (at.flag === "LIKELY_AI_DRAFTED" ? "red" : (at.flag === "MIXED_OR_EDITED" ? "warn" : "ok")) : ""}">${esc(at.sufficient_length ? at.flag : "TOO_SHORT")}</span>
+          </div>
+          ${at.sufficient_length ? `
+            <div class="kv-grid">
+              <div class="kv"><div class="kv-label">Curvature Z</div><div class="kv-val">${esc(at.curvature_zscore)}</div></div>
+              <div class="kv"><div class="kv-label">AI Proxy</div><div class="kv-val">${pct(at.heuristic_ai_prob)}</div></div>
+              <div class="kv"><div class="kv-label">Perplexity</div><div class="kv-val">${esc(fmtNum(at.perplexity, 1))}</div></div>
+              <div class="kv"><div class="kv-label">Burstiness</div><div class="kv-val">${esc(at.sentence_burstiness ?? "N/A")}</div></div>
+            </div>
+            <p class="muted-note">${esc(at.caveat || "")}</p>
+          ` : `<p class="muted-note">${esc(at.note || "")}</p>`}
+        </div>`;
+      }
+      html += `</div>`;
+    }
+
+
+    /* ---- TAB: OFFICIAL STATS ---- */
+    if (hasStats) {
+      const osData = data.official_stats;
+      html += `<div class="tab-pane ${activeTab === "stats" ? "active" : ""}" data-pane="stats">`;
+      if (!osData.checked) {
+        html += `<div class="section-card accent-warn"><div class="section-head"><h3>UN &amp; Government Statistical Check</h3><span class="tag warn">${esc(osData.overall_verdict || "N/A")}</span></div><p class="muted-note">${esc(osData.reason || "No statistical check completed.")}</p></div>`;
+      } else {
+        html += (osData.checks || []).map((c) => {
+          const stTone = toneForVerdict(c.verdict);
+          const xChecks = (c.cross_checks || []).map((x) =>
+            `<a href="${safeUrl(x.url)}" target="_blank" rel="noopener noreferrer" style="color:var(--red);">${esc(x.provider)} (${esc(x.year)}: ${esc(Number(x.value).toLocaleString())})</a>`
+          ).join(" &middot; ");
+          const mospi = c.mospi_reference
+            ? `<div class="ev-meta"><span>India portal: <a href="${safeUrl(c.mospi_reference.url)}" target="_blank" rel="noopener noreferrer" style="color:var(--red);">${esc(c.mospi_reference.provider)}</a></span><span>${c.mospi_reference.api_reachable ? "API reachable" : "Portal link"}</span></div>`
+            : "";
+          return `<div class="section-card accent-${stTone === "slate" ? "warn" : stTone}">
+            <div class="section-head">
+              <h3>${esc(c.label)} &mdash; ${esc(c.country)}</h3>
+              <span class="tag ${stTone}">${esc(String(c.verdict || "").replace(/_/g, " "))}</span>
+            </div>
+            <div class="kv-grid">
+              <div class="kv"><div class="kv-label">Claimed</div><div class="kv-val">${c.claimed_value === null ? "N/A" : esc(Number(c.claimed_value).toLocaleString())}</div></div>
+              <div class="kv"><div class="kv-label">Official (${esc(c.ref_year)})</div><div class="kv-val">${esc(Number(c.official_value).toLocaleString())}</div></div>
+              <div class="kv"><div class="kv-label">Error / Diff</div><div class="kv-val" style="color:${stTone === "red" ? "var(--red)" : (stTone === "ok" ? "var(--ok)" : "var(--warn)")};">${c.pct_error === null ? "N/A" : `${esc(c.pct_error)}%`}</div></div>
+              <div class="kv"><div class="kv-label">Multiplier</div><div class="kv-val">${c.multiplier === null ? "N/A" : `${esc(c.multiplier)}x`}</div></div>
+            </div>
+            <p class="ev-why" style="margin-top:9px;">${esc(c.explanation)}</p>
+            ${renderStatSvg(c.series || [], c.claimed_value)}
+            <div class="ev-meta">
+              <span class="tag">${esc(c.primary_provider)}</span>
+              <a href="${safeUrl(c.source_url)}" target="_blank" rel="noopener noreferrer" style="color:var(--red);">${esc(c.primary_code)}</a>
+              <span>Unit: ${esc(c.unit)}</span>
+            </div>
+            ${xChecks ? `<div class="ev-meta"><span>Cross-check:</span>${xChecks}</div>` : ""}
+            ${mospi}
+            <div class="science-box">${esc(c.methodology_note || "")}</div>
+          </div>`;
+        }).join("");
+        html += `<p class="muted-note">${esc(osData.caveat || "")}</p>`;
+      }
+      html += `</div>`;
+    }
+
+
+    /* ---- TAB: VULNERABLE-GROUP BIAS & COUNTER-EVIDENCE ---- */
+    if (hasBias) {
+      const ba = data.bias_analysis;
+      const bTone = ba.bias_tier === "HIGH_BIAS_DETECTED" ? "red" : (ba.bias_tier === "MODERATE_BIAS_SIGNALS" ? "warn" : "ok");
+      const barsHtml = (ba.group_breakdown || []).map((g) => {
+        const col = g.score >= 55 ? "#b80f1d" : (g.score >= 28 ? "#8a4b08" : "#1b5e3a");
+        return `<div class="kv">
+          <div class="kv-label">${esc(g.label)}</div>
+          <div class="kv-val" style="color:${col};">${esc(g.score)}</div>
+          <div class="mini-bar"><div style="width:${Math.min(100, Number(g.score))}%;background:${col};"></div></div>
+        </div>`;
+      }).join("");
+
+      const claimsHtml = (ba.flagged_claims || []).map((fc) => {
+        const ce = fc.counter_evidence || {};
+        const contraList = ce.contradicting_evidence || [];
+        const ctxList = ce.authoritative_context || [];
+        const stObj = ce.official_stat_check;
+        const cTone = fc.effective_bias_score >= 60 ? "red" : "warn";
+        return `<div class="section-card accent-${cTone}">
+          <div class="section-head">
+            <h3>${esc(fc.target_label)}</h3>
+            <span class="tag ${cTone}">${esc(fc.effective_bias_score)}/100 &middot; ${esc(String(fc.fire_category || "").replace(/_/g, " "))}</span>
+          </div>
+          <blockquote class="ev-quote bad">&ldquo;${esc(fc.sentence)}&rdquo;</blockquote>
+          <div class="ev-meta">
+            <span class="tag">${esc(String(fc.stance || "").replace(/_/g, " "))}</span>
+            <span>Endorse ${pct(fc.stance_probs.endorses)}</span>
+            <span>Condemn ${pct(fc.stance_probs.condemns)}</span>
+            <span>Quote ${pct(fc.stance_probs.quoted)}</span>
+            <span>FIRE conf ${pct(fc.fire_confidence)}</span>
+            ${fc.dynabench_hate_prob !== null && fc.dynabench_hate_prob !== undefined ? `<span>Dynabench ${pct(fc.dynabench_hate_prob)}</span>` : ""}
+          </div>
+          <div class="prebunk" style="margin-top:9px;"><strong>Counter-Strategy (FIRE / LT-EDI):</strong> ${esc(fc.counter_strategy)}</div>
+          ${contraList.length ? `
+            <div style="margin-top:11px;">
+              <div class="eyebrow" style="margin-bottom:4px;">Evidence Contradicting This Claim (${contraList.length})</div>
+              ${contraList.map((x) => `
+                <div class="ev-row">
+                  <a class="ev-link" style="font-size:0.9rem;" href="${safeUrl(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a>
+                  ${x.quote ? `<blockquote class="ev-quote good">&ldquo;${esc(x.quote)}&rdquo;</blockquote>` : ""}
+                  <div class="ev-meta">
+                    <span class="tag ok">${esc(tierName(x.source_tier))}</span>
+                    <span>${esc(x.source)}</span>
+                    ${x.fact_check_rating ? `<span class="tag red">Rating: ${esc(x.fact_check_rating)}</span>` : ""}
+                    <span>NLI ${Math.round((x.confidence || 0) * 100)}%</span>
+                  </div>
+                </div>`).join("")}
+            </div>` : `<p class="muted-note" style="margin-top:9px;">No high-confidence NLI contradiction was automatically matched; review authoritative context below.</p>`}
+          ${ctxList.length ? `
+            <details class="audit" style="margin-top:9px;">
+              <summary>Authoritative Context &amp; Research Links (${ctxList.length})</summary>
+              <div style="margin-top:6px;">
+                ${ctxList.map((x) => `
+                  <div class="ev-row">
+                    <a class="ev-link" style="font-size:0.86rem;" href="${safeUrl(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a>
+                    ${x.quote ? `<p class="ev-why">&ldquo;${esc(x.quote)}&rdquo;</p>` : ""}
+                    <div class="ev-meta"><span class="tag">${esc(tierName(x.source_tier))}</span><span>${esc(x.source)}</span></div>
+                  </div>`).join("")}
+              </div>
+            </details>` : ""}
+          ${stObj && (stObj.checks || []).length ? `
+            <div class="science-box" style="margin-top:9px;">
+              <strong>Official Data Check (${esc(stObj.country)}):</strong>
+              ${stObj.checks.map((ck) => `${esc(ck.label)} &mdash; ${esc(ck.explanation)} (<a href="${safeUrl(ck.source_url)}" target="_blank" rel="noopener noreferrer" style="color:var(--red);">${esc(ck.provider)}</a>)`).join("<br>")}
+            </div>` : ""}
+        </div>`;
+      }).join("");
+
+      const repHtml = (ba.reported_or_condemned || []).length ? `
+        <div class="section-card">
+          <div class="section-head">
+            <h3>Use&ndash;Mention Protection: Reported or Condemned Mentions</h3>
+            <span class="tag ok">${ba.reported_or_condemned.length} excluded</span>
+          </div>
+          ${ba.reported_or_condemned.map((rc) => `
+            <div class="ev-row">
+              <div style="font-size:0.87rem;">&ldquo;${esc(rc.sentence)}&rdquo;</div>
+              <div class="ev-meta">
+                <span class="tag ok">${esc(String(rc.stance).replace(/_/g, " "))}</span>
+                <span>${esc(rc.target_label)}</span>
+                <span>${esc(rc.note)}</span>
+              </div>
+            </div>`).join("")}
+        </div>` : "";
+
+      html += `<div class="tab-pane ${activeTab === "bias" ? "active" : ""}" data-pane="bias">
+        <div class="section-card accent-${bTone}">
+          <div class="section-head">
+            <h3>Protected-Group Bias Profile (${esc(ba.sentences_scanned)} sentences scanned)</h3>
+            <span class="tag ${bTone}">${esc(ba.overall_bias_score)}/100 &middot; ${esc(String(ba.bias_tier || "").replace(/_/g, " "))}</span>
+          </div>
+          <div class="kv-grid">${barsHtml}</div>
+          <div class="ev-meta" style="margin-top:10px;">
+            <span>Models: ${esc((ba.models_used || []).join(" + "))}</span>
+            ${ba.optional_models_enabled ? `<span class="tag ok">Ensemble Active</span>` : `<span>Tip: set ENABLE_BIAS_MODELS=1 for CardiffNLP + Dynabench ensemble</span>`}
+          </div>
+          <div class="science-box">${esc(ba.science_note || "")}</div>
+        </div>
+        ${claimsHtml || `<div class="section-card"><p class="muted-note">No endorsed biased claims crossed threshold across the scanned text.</p></div>`}
+        ${repHtml}
+      </div>`;
+    }
+
+    /* ---- TAB: OP ACCOUNT ---- */
+    if (hasOp) {
+      const op = data.op_account;
+      const tCls = op.account_tier === "TRUSTED"
+        ? "ok"
+        : (op.account_tier === "HIGH_RISK_DISINFO" ? "red" : "warn");
+      html += `<div class="tab-pane ${activeTab === "op" ? "active" : ""}" data-pane="op">
+        <div class="section-card">
+          <div class="section-head">
+            <h3>OP Account Audit &mdash; @${esc(op.username)}</h3>
+            <span class="tag ${tCls}">${op.account_score === null ? "N/A" : `${esc(op.account_score)}/100`} &middot; ${esc(op.account_tier)}</span>
+          </div>
+          <p class="muted-note" style="margin-bottom:10px;">${esc(op.note)}</p>
+          ${(op.post_results || []).map((p) => `
+            <div class="ev-row">
+              <div style="font-size:0.9rem;">${esc(p.text)}</div>
+              <div class="ev-meta">
+                <span class="tag ${toneForVerdict(p.verdict)}">${esc(p.verdict)}${p.score !== null ? ` (${esc(p.score)})` : ""}</span>
+                ${p.top_match ? `<span>Source: <a href="${safeUrl(p.top_match.url)}" target="_blank" rel="noopener noreferrer" style="color:var(--red);">${esc(p.top_match.source)}</a></span>` : `<span>No decisive source</span>`}
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      </div>`;
+    }
+
+    stage.innerHTML = html;
+
+    stage.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeTab = btn.getAttribute("data-tab");
+        stage.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        stage.querySelectorAll(".tab-pane").forEach((p) => {
+          p.classList.toggle("active", p.getAttribute("data-pane") === activeTab);
+        });
+      });
+    });
+
+    const exportBtn = document.getElementById("exportBtn");
+    if (exportBtn) {
+      exportBtn.addEventListener("click", () => {
+        if (!lastReport) return;
+        const blob = new Blob([JSON.stringify(lastReport, null, 2)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "verification-report.json";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+      });
+    }
+  }
+})();
+</script>
+</body>
+</html>
